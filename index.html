@@ -80,8 +80,8 @@
   details.row-card .mini-stats .lbl{font-size:11px;color:#8a8680;}
   details.row-card .mini-stats .val{font-size:14px;font-weight:600;}
   .badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600;white-space:nowrap;}
-  .b-activo{background:#EAF3DE;color:#3B6D11;}
-  .b-pagado{background:#E1F5EE;color:#0F6E56;}
+  .b-activo{background:rgba(0,121,106,.14);color:#00796A;}
+  .b-pagado{background:rgba(0,121,106,.14);color:#00796A;}
   .b-vencido{background:#FCEBEB;color:#A32D2D;}
   .b-refinanciado{background:#EAF0FB;color:#2255A0;}
   input,select{width:100%;border:1px solid #e5e1d8;border-radius:10px;padding:9px 11px;font-size:15px;background:#fff;}
@@ -140,14 +140,14 @@
   .pg-sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-size:13px;font-weight:600;color:#8a8680;}
   .pg-sec>summary::-webkit-details-marker{display:none;}
   .pg-sec[open]>summary{margin-bottom:4px;}
-  .pg-sec>summary b{color:#0F6E56;font-weight:700;white-space:nowrap;}
+  .pg-sec>summary b{color:#00796A;font-weight:700;white-space:nowrap;}
   [data-theme="dark"] .pg-sec>summary{color:rgba(243,240,232,.72);}
   [data-theme="dark"] .pg-sec>summary b{color:#80CBC4;}
   details.grp-card>summary{list-style:none;}
   details.grp-card>summary::-webkit-details-marker{display:none;}
   details.grp-card[open]{border-left:1.5px solid var(--gold);border-right:1.5px solid var(--gold);}
   .grp-sum{font-size:15px;font-weight:600;}
-  .grp-sum.st-venc{color:#A32D2D;} .grp-sum.st-act{color:#0F6E56;} .grp-sum.st-pag{color:#A97B25;} .grp-sum.st-ref{color:#1B2A4A;}
+  .grp-sum.st-venc{color:#A32D2D;} .grp-sum.st-act{color:#00796A;} .grp-sum.st-pag{color:#A97B25;} .grp-sum.st-ref{color:#1B2A4A;}
   [data-theme="dark"] .grp-sum.st-venc{color:#F0908A;} [data-theme="dark"] .grp-sum.st-act{color:#80CBC4;} [data-theme="dark"] .grp-sum.st-pag{color:#C9973E;} [data-theme="dark"] .grp-sum.st-ref{color:#8FB2E8;}
   .aj-ico{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(var(--cc),.15);color:rgb(var(--cc));}
   .aj-ico svg{width:22px;height:22px;}
@@ -240,7 +240,7 @@
   .v3-tile p{margin:0;}
   .v3-tile .t-lbl{font-size:11.5px;color:rgba(255,255,255,.9);font-weight:600;margin-bottom:3px;}
   .v3-tile .t-val{font-size:22px;font-weight:700;}
-  .t-verde{background:linear-gradient(135deg,#6A9877,#527F62);}
+  .t-verde{background:linear-gradient(135deg,#1A8F7E,#00796A);}
   .t-rojo{background:linear-gradient(135deg,#BE7A73,#A2625B);cursor:pointer;}
   .t-dorado{grid-column:1/-1;background:linear-gradient(135deg,#BC9A5B,#A2803F);display:flex;align-items:center;gap:12px;}
   .t-dorado .v3-ico{margin:0;}
@@ -322,7 +322,7 @@ input.campo-fijo{opacity:1;background:#F3F0E8;color:#1B2A4A;font-weight:600;bord
 [data-theme="dark"] .printbtn{color:var(--gold);}
 [data-theme="dark"] input[type="date"], [data-theme="dark"] input[type="month"], [data-theme="dark"] input[type="time"]{color-scheme:dark;}
 [data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator, [data-theme="dark"] input[type="month"]::-webkit-calendar-picker-indicator, [data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(63%) sepia(70%) saturate(420%) hue-rotate(3deg) brightness(95%);opacity:1;cursor:pointer;}
-@media screen{[data-theme="dark"] [style*="3b6d11" i], [data-theme="dark"] [style*="00796a" i]{color:#80CBC4 !important;}[data-theme="dark"] [style*="c0433b" i], [data-theme="dark"] [style*="b0392f" i], [data-theme="dark"] [style*="a32d2d" i]{color:#F0908A !important;}[data-theme="dark"] [style*="8a6416" i]{color:#C9973E !important;}[data-theme="dark"] .b-activo{color:#80CBC4;}[data-theme="dark"] body, [data-theme="dark"] table, [data-theme="dark"] textarea, [data-theme="dark"] .btn-outline{color:#F3F0E8;}[data-theme="dark"] input, [data-theme="dark"] select{color:#F3F0E8;}[data-theme="dark"] .avatar, [data-theme="dark"] .tab-btn.active, [data-theme="dark"] .name{color:#F3F0E8;}[data-theme="dark"] header h1, [data-theme="dark"] header .backbtn, [data-theme="dark"] .v3-val, [data-theme="dark"] .v3-mini .m-val, [data-theme="dark"] .v3-tile, [data-theme="dark"] .btn-navy, [data-theme="dark"] .iconbtn, [data-theme="dark"] .fab{color:#F3F0E8;}html:not([data-theme="dark"]) .row-card, html:not([data-theme="dark"]) input, html:not([data-theme="dark"]) select, html:not([data-theme="dark"]) textarea, html:not([data-theme="dark"]) .btn-outline, html:not([data-theme="dark"]) .btn-danger, html:not([data-theme="dark"]) .searchbar{background:#FBF9F4;}html:not([data-theme="dark"]) header h1, html:not([data-theme="dark"]) header .backbtn, html:not([data-theme="dark"]) .v3-val, html:not([data-theme="dark"]) .v3-mini .m-val, html:not([data-theme="dark"]) .v3-tile, html:not([data-theme="dark"]) .btn-navy, html:not([data-theme="dark"]) .btn-gold, html:not([data-theme="dark"]) .iconbtn, html:not([data-theme="dark"]) .fab{color:#F3F0E8;}}
+@media screen{[data-theme="dark"] [style*="00796a" i]{color:#80CBC4 !important;}[data-theme="dark"] [style*="c0433b" i], [data-theme="dark"] [style*="b0392f" i], [data-theme="dark"] [style*="a32d2d" i]{color:#F0908A !important;}[data-theme="dark"] [style*="8a6416" i]{color:#C9973E !important;}[data-theme="dark"] .b-activo{color:#80CBC4;}[data-theme="dark"] body, [data-theme="dark"] table, [data-theme="dark"] textarea, [data-theme="dark"] .btn-outline{color:#F3F0E8;}[data-theme="dark"] input, [data-theme="dark"] select{color:#F3F0E8;}[data-theme="dark"] .avatar, [data-theme="dark"] .tab-btn.active, [data-theme="dark"] .name{color:#F3F0E8;}[data-theme="dark"] header h1, [data-theme="dark"] header .backbtn, [data-theme="dark"] .v3-val, [data-theme="dark"] .v3-mini .m-val, [data-theme="dark"] .v3-tile, [data-theme="dark"] .btn-navy, [data-theme="dark"] .iconbtn, [data-theme="dark"] .fab{color:#F3F0E8;}html:not([data-theme="dark"]) .row-card, html:not([data-theme="dark"]) input, html:not([data-theme="dark"]) select, html:not([data-theme="dark"]) textarea, html:not([data-theme="dark"]) .btn-outline, html:not([data-theme="dark"]) .btn-danger, html:not([data-theme="dark"]) .searchbar{background:#FBF9F4;}html:not([data-theme="dark"]) header h1, html:not([data-theme="dark"]) header .backbtn, html:not([data-theme="dark"]) .v3-val, html:not([data-theme="dark"]) .v3-mini .m-val, html:not([data-theme="dark"]) .v3-tile, html:not([data-theme="dark"]) .btn-navy, html:not([data-theme="dark"]) .btn-gold, html:not([data-theme="dark"]) .iconbtn, html:not([data-theme="dark"]) .fab{color:#F3F0E8;}}
 [data-theme="dark"] .fila-inicio{background:#1B212C;border-left:4px solid #C9973E;}
 html:not([data-theme="dark"]) .fila-inicio{background:#FBF9F4;}
 [data-theme="dark"] .rc{background:#1B212C;color:#F3F0E8;border-color:#C9973E;box-shadow:0 2px 10px rgba(0,0,0,.45);}
@@ -354,13 +354,28 @@ html:not([data-theme="dark"]) .fila-inicio{background:#FBF9F4 !important;}
 [data-theme="dark"] .badge.b-vencido{background:rgba(176,57,47,.32) !important;color:#F0908A;}
 [data-theme="dark"] .badge.b-refinanciado{background:rgba(143,178,232,.18) !important;color:#8FB2E8;}
 [data-theme="dark"] .badge.b-pagado{background:rgba(201,151,62,.26) !important;color:#C9973E;}
+/* Etiquetas de estado: igual que en la Pro (con fondo suave; Pagado en dorado; sobre la tarjeta azul marino, claras) */
+.badge.b-activo{background:rgba(0,121,106,.14) !important;color:#00796A;box-shadow:none !important;padding:3px 10px;}
+.badge.b-pagado{background:rgba(201,151,62,.20) !important;color:#A97B25;box-shadow:none !important;padding:3px 10px;}
+.card[style*="1B2A4A"] .badge{background:rgba(243,240,232,.12) !important;}
+.card[style*="1B2A4A"] .badge.b-activo{color:#80CBC4 !important;}
+.card[style*="1B2A4A"] .badge.b-pagado{color:#E3BE6B !important;}
+.card[style*="1B2A4A"] .badge.b-vencido{color:#F0908A !important;}
+.badge.b-refinanciado{background:rgba(27,42,74,.10) !important;color:#1B2A4A;box-shadow:none !important;padding:3px 10px;}
+.card[style*="1B2A4A"] .badge.b-refinanciado{color:#9DBBEA !important;}
+[data-inicio="marino"] .card[style*="1B2A4A"] .badge.b-activo{background:rgba(0,121,106,.32) !important;color:#80CBC4 !important;}
+[data-inicio="marino"] .card[style*="1B2A4A"] .badge.b-pagado{background:rgba(201,151,62,.26) !important;color:#C9973E !important;}
+[data-inicio="marino"] .card[style*="1B2A4A"] .badge.b-vencido{background:rgba(176,57,47,.32) !important;color:#F0908A !important;}
+[data-inicio="marino"] .card[style*="1B2A4A"] .badge.b-refinanciado{background:rgba(143,178,232,.18) !important;color:#8FB2E8 !important;}
+[data-inicio="verde"] .card[style*="1B2A4A"] .badge.b-activo{color:#80CBC4 !important;}
+[data-inicio="verde"] .card[style*="1B2A4A"] .badge.b-pagado{color:#C9973E !important;}
+[data-inicio="verde"] .card[style*="1B2A4A"] .badge.b-vencido{color:#F0908A !important;}
 [data-theme="dark"] header p{color:var(--gold);}
 /* Ajustes propios de la beta: colores escritos directamente en el HTML */
 [data-theme="dark"] [style*="color:#1b2a4a" i], [data-theme="dark"] [style*="color: #1b2a4a" i], [data-theme="dark"] [style*="color:#2255a0" i]{color:#8FB2E8 !important;}
-[data-theme="dark"] [style*="color:#0f6e56" i]{color:#80CBC4 !important;}
 [data-theme="dark"] [style*="color:#8a8680" i]{color:rgba(243,240,232,.72) !important;}
 [data-theme="dark"] [style*="color:#333" i]{color:#F3F0E8 !important;}
-[data-theme="dark"] [style*="background:#f7f5f0" i], [data-theme="dark"] [style*="background:#eef1f6" i], [data-theme="dark"] [style*="background:#eaf0fb" i], [data-theme="dark"] [style*="background:#eaf3de" i]{background:#1B212C !important;}
+[data-theme="dark"] [style*="background:#f7f5f0" i], [data-theme="dark"] [style*="background:#eef1f6" i], [data-theme="dark"] [style*="background:#eaf0fb" i], [data-theme="dark"] [style*="background:#e6f2f0" i]{background:#1B212C !important;}
 [data-theme="dark"] [style*="#e5e1d8" i]{border-color:rgba(255,255,255,.1) !important;}
 
 [data-theme="dark"] .tabla-amort th, [data-theme="dark"] .tabla-amort tfoot td{background:#1B212C !important;color:#F3F0E8 !important;}
@@ -1966,7 +1981,7 @@ function viewEstadoResultados(){
       </table>` : ""}
       <table style="width:100%;border-collapse:collapse;font-size:14px;border-top:2px solid #1B2A4A;">
         <tr><td style="padding:8px 6px;font-weight:700;">${utilidad>=0?"Utilidad":"Pérdida"} del período</td>
-        <td style="padding:8px 6px;text-align:right;font-weight:700;color:${utilidad>=0?"#3B6D11":"#a32d2d"};">${money(Math.abs(utilidad))}</td></tr>
+        <td style="padding:8px 6px;text-align:right;font-weight:700;color:${utilidad>=0?"#00796A":"#a32d2d"};">${money(Math.abs(utilidad))}</td></tr>
       </table>
       <p class="hint" style="margin-top:14px;">Nota: es un estado en base efectivo (dinero que entra vs. dinero que sale), no un estado contable formal. Cuando un préstamo se refinancia, el saldo que se traslada del préstamo anterior NO se cuenta otra vez como desembolso — solo cuenta el monto adicional que realmente se entregó en efectivo en ese momento (si lo hubo). Cuando un refinanciamiento se clasifica como "modificación no sustancial" según NIIF para las PYMES, Sección 11 (prueba del umbral de valor presente), la diferencia se reconoce aquí como ganancia o pérdida; cuando es "sustancial", se trata como préstamo nuevo sin efecto adicional en este renglón.${T.hayEstimado ? " Los cobros hechos antes de modificar un préstamo, cuando se registraron antes de que la app guardara el reparto, se dividen entre interés y capital por estimación (los abonos a capital, la mora y el total son exactos)." : ""}</p>
     </div>
@@ -2030,7 +2045,7 @@ function viewReporteModificaciones(){
       <td style="${td}text-align:right;">${money(e.capitalDespues)}</td>
       <td style="${td}text-align:right;">${e.tasaAntes!=null?e.tasaAntes+"%":"—"}</td>
       <td style="${td}text-align:right;">${e.tasaDespues}%</td>
-      <td style="${td}text-align:right;${Math.abs(e.gananciaPerdida)>=0.005?(e.gananciaPerdida>=0?"color:#3B6D11":"color:#a32d2d"):""}">${Math.abs(e.gananciaPerdida)>=0.005?money(e.gananciaPerdida):"—"}</td>
+      <td style="${td}text-align:right;${Math.abs(e.gananciaPerdida)>=0.005?(e.gananciaPerdida>=0?"color:#00796A":"color:#a32d2d"):""}">${Math.abs(e.gananciaPerdida)>=0.005?money(e.gananciaPerdida):"—"}</td>
     </tr>`).join("");
   return `
     <div id="reporte-imprimible">
@@ -2052,7 +2067,7 @@ function viewReporteModificaciones(){
         <tr><td style="padding:6px;">Modificaciones sustanciales (préstamo nuevo)</td><td style="padding:6px;text-align:right;">${totalSustanciales}</td></tr>
         <tr><td style="padding:6px;">Modificaciones NO sustanciales (mismo préstamo)</td><td style="padding:6px;text-align:right;">${totalNoSustanciales}</td></tr>
         <tr><td style="padding:8px 6px;font-weight:700;">${totalGanancia>=0?"Ganancia":"Pérdida"} neta por modificaciones</td>
-        <td style="padding:8px 6px;text-align:right;font-weight:700;color:${totalGanancia>=0?"#3B6D11":"#a32d2d"};">${money(Math.abs(totalGanancia))}</td></tr>
+        <td style="padding:8px 6px;text-align:right;font-weight:700;color:${totalGanancia>=0?"#00796A":"#a32d2d"};">${money(Math.abs(totalGanancia))}</td></tr>
       </table>`}
       <p class="hint" style="margin-top:14px;">Reúne todos los refinanciamientos y modificaciones de condiciones registrados, con su clasificación según NIIF para las PYMES, Sección 11 (sustancial o no sustancial) y la ganancia o pérdida reconocida en cada uno. Es el detalle/respaldo de la línea "Ganancia/(pérdida) por modificación de préstamos" del Estado de resultados.</p>
     </div>
@@ -2498,7 +2513,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-historial" data-titulo="Historial de cambios">
     ${jrHistorialGlobalHtml()}
   </div>
-  <p id="aj-version">JR Prestamito · versión 1.36.2</p>`;
+  <p id="aj-version">JR Prestamito · versión 1.36.3</p>`;
 }
 
 function viewClientes(){
@@ -2664,7 +2679,7 @@ function renderListaPrestamos(){
   Object.keys(secciones).forEach(nombre=>{
     const lista = secciones[nombre];
     if(lista.length===0) return;
-    const colSec = {"Vencido":"#A32D2D","Activo":"#3B6D11","Pagado":"#0F6E56","Refinanciado":"#2255A0"}[nombre];
+    const colSec = {"Vencido":"#A32D2D","Activo":"#00796A","Pagado":"#00796A","Refinanciado":"#2255A0"}[nombre];
     const _cls = {"Vencido":"st-venc","Activo":"st-act","Pagado":"st-pag","Refinanciado":"st-ref"}[nombre];
     const _plural = {"Vencido":"Vencidos","Activo":"Activos","Pagado":"Pagados","Refinanciado":"Refinanciados"}[nombre];
     const _bq = filtro !== "";
@@ -3060,10 +3075,10 @@ function viewRefinanciar(){
           : `<p style="font-size:13px;margin:0 0 4px;">Cuota ${esIndef?"por período":"(1ª)"}: <b>${money(tabla[0].cuota)}</b></p>
              ${esIndef?"":`<p style="font-size:13px;margin:0;">Total a pagar: <b>${money(tabla.reduce((s,x)=>s+x.cuota,0))}</b></p>`}`}
       </div>`;
-      clasificacionHtml = `<div class="card" style="background:${evalNIF.esSustancial?'#f7f5f0':'#EAF3DE'};margin-bottom:16px;color:#333;">
-        <p style="font-size:12px;font-weight:700;margin:0 0 4px;color:${evalNIF.esSustancial?'#1b2a4a':'#3B6D11'};">Clasificación NIIF PYMES: ${evalNIF.esSustancial?"Modificación sustancial":"Modificación NO sustancial"}</p>
+      clasificacionHtml = `<div class="card" style="background:${evalNIF.esSustancial?'#f7f5f0':'#E6F2F0'};margin-bottom:16px;color:#333;">
+        <p style="font-size:12px;font-weight:700;margin:0 0 4px;color:${evalNIF.esSustancial?'#1b2a4a':'#00796A'};">Clasificación NIIF PYMES: ${evalNIF.esSustancial?"Modificación sustancial":"Modificación NO sustancial"}</p>
         <p style="font-size:12px;margin:0 0 4px;color:#333;">${evalNIF.diffPct===null ? "No hay un capital neto válido contra el cual comparar; se trata como préstamo nuevo por prudencia." : `El valor presente de los pagos nuevos (descontado a la tasa original) difiere ${(evalNIF.diffPct*100).toFixed(1)}% del capital que queda como base después del enganche/monto adicional (umbral ${umbralActualVista}%). ${evalNIF.esSustancial ? "Como la diferencia llega o supera el umbral, se da de baja el préstamo anterior y este se registra como préstamo nuevo." : "Como está por debajo del umbral, se reconoce como ajuste del mismo préstamo (no se crea un préstamo nuevo)."}`}</p>
-        ${(!evalNIF.esSustancial && evalNIF.diffPct!==null) ? `<p style="font-size:13px;margin:0;color:#333;">${evalNIF.gananciaPerdida>=0?"Ganancia":"Pérdida"} por modificación a reconocer: <b style="color:${evalNIF.gananciaPerdida>=0?'#3B6D11':'#A32D2D'}">${money(Math.abs(evalNIF.gananciaPerdida))}</b></p>` : ""}
+        ${(!evalNIF.esSustancial && evalNIF.diffPct!==null) ? `<p style="font-size:13px;margin:0;color:#333;">${evalNIF.gananciaPerdida>=0?"Ganancia":"Pérdida"} por modificación a reconocer: <b style="color:${evalNIF.gananciaPerdida>=0?'#00796A':'#A32D2D'}">${money(Math.abs(evalNIF.gananciaPerdida))}</b></p>` : ""}
       </div>`;
     }
   }
@@ -3723,7 +3738,7 @@ function pdfReporteResultados(){
   }
   y += 7;
   doc.setDrawColor(27,42,74); doc.setLineWidth(0.5); doc.line(L, y-3, R, y-3); doc.setLineWidth(0.2);
-  linea((dat.utilidad>=0 ? "Utilidad" : "Pérdida") + " del período", money(Math.abs(dat.utilidad)), {bold:true, color: dat.utilidad>=0 ? [59,109,17] : [163,45,45]});
+  linea((dat.utilidad>=0 ? "Utilidad" : "Pérdida") + " del período", money(Math.abs(dat.utilidad)), {bold:true, color: dat.utilidad>=0 ? [0,121,106] : [163,45,45]});
   y += 4;
   y = jrPDFParrafo(doc, y, "Nota: es un estado en base efectivo (dinero que entra vs. dinero que sale), no un estado contable formal.", 8);
   return jrPDFPies(doc);
@@ -3740,7 +3755,7 @@ function pdfReporteModificaciones(){
   }
   const cols = [{label:"Fecha",w:19},{label:"Préstamo",w:24},{label:"Cliente",w:31},{label:"Clasif.",w:22},{label:"Capital antes",w:23,align:"right"},{label:"Capital desp.",w:23,align:"right"},{label:"Tasa",w:18,align:"right"},{label:"Gan./(pér.)",w:22,align:"right"}];
   const filas = eventos.map(function(e){
-    const g = Math.abs(e.gananciaPerdida)>=0.005 ? {t:money(e.gananciaPerdida), color:(e.gananciaPerdida>=0?[59,109,17]:[163,45,45])} : "—";
+    const g = Math.abs(e.gananciaPerdida)>=0.005 ? {t:money(e.gananciaPerdida), color:(e.gananciaPerdida>=0?[0,121,106]:[163,45,45])} : "—";
     const tasa = (e.tasaAntes!=null && e.tasaAntes!==e.tasaDespues) ? (e.tasaAntes+"% a "+e.tasaDespues+"%") : (e.tasaDespues+"%");
     return [fmtDateCorta(e.fecha), e.codigo + (e.tipo==="sustancial" && e.codigoOrigen!=="—" ? " (de "+e.codigoOrigen+")" : ""), e.cliente,
             e.tipo==="sustancial" ? "Sustancial" : "No sustancial", e.capitalAntes!=null ? money(e.capitalAntes) : "—", money(e.capitalDespues), tasa, g];
@@ -3751,7 +3766,7 @@ function pdfReporteModificaciones(){
   doc.text("Modificaciones sustanciales (préstamo nuevo)", 14, y); doc.text(String(nSust), 196, y, {align:"right"}); y += 6;
   doc.text("Modificaciones NO sustanciales (mismo préstamo)", 14, y); doc.text(String(eventos.length-nSust), 196, y, {align:"right"}); y += 7;
   doc.setFont("helvetica","bold");
-  const c = totalGanancia>=0 ? [59,109,17] : [163,45,45]; doc.setTextColor(c[0],c[1],c[2]);
+  const c = totalGanancia>=0 ? [0,121,106] : [163,45,45]; doc.setTextColor(c[0],c[1],c[2]);
   doc.text((totalGanancia>=0 ? "Ganancia" : "Pérdida") + " neta por modificaciones", 14, y); doc.text(money(Math.abs(totalGanancia)), 196, y, {align:"right"});
   return jrPDFPies(doc);
 }
@@ -4493,7 +4508,7 @@ function viewPagos(){
     return `<details class="row-card pago-sec" data-id="${p.id}" ${state.pagoAbierto===p.id?"open":""}>
       <summary onclick="togglePagoSec(event,'${p.id}')">
         <div><p class="name">${nombre}</p><p class="sub">${p.codigo} · ${numPagosTotal} pago${numPagosTotal===1?"":"s"}${numModificaciones>0?` · ${numModificaciones} ${numModificaciones===1?"modificación":"modificaciones"}`:""}</p></div>
-        <p style="font-size:15px;font-weight:600;color:#3B6D11;margin:0;">${money(totalGeneral)}</p>
+        <p style="font-size:15px;font-weight:600;color:#00796A;margin:0;">${money(totalGeneral)}</p>
       </summary>
       <div class="cuerpo">
         <div class="mini-stats">
