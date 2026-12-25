@@ -52,6 +52,7 @@
   [data-theme="dark"] .jr-modal-msg{color:#F3F0E8;}
   header{background:var(--navy);padding:calc(20px + env(safe-area-inset-top)) 16px 16px;position:sticky;top:0;z-index:400;}
   header p{color:var(--gold);font-weight:700;font-size:11px;margin:0 0 2px;letter-spacing:.04em;}
+  body, input, select, textarea, button{font-variant-numeric:tabular-nums lining-nums;}
   header h1{color:#fff;font-size:19px;margin:0;font-weight:600;}
   .content{padding:16px;}
   /* Botón flotante de "+" (Clientes y Préstamos): el contenedor se centra igual que la
@@ -719,10 +720,19 @@ function addDays(dateStr, days){
   const dd = String(d.getDate()).padStart(2,"0");
   return `${y}-${m}-${dd}`;
 }
+const MESES_ABR = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 function fmtDate(dateStr){
   if(!dateStr) return "—";
   const d = new Date(dateStr + "T00:00:00");
-  return d.toLocaleDateString("es-HN", {day:"2-digit", month:"short", year:"numeric"});
+  if(isNaN(d)) return "—";
+  // "24 dic 2026": más corto y limpio que la versión del sistema ("24 de dic de 2026")
+  return String(d.getDate()).padStart(2,"0") + " " + MESES_ABR[d.getMonth()] + " " + d.getFullYear();
+}
+// Fecha y hora: "24 dic 2026, 2:05 p. m."
+function fmtFechaHora(x){
+  const d = new Date(x);
+  if(isNaN(d)) return "";
+  return String(d.getDate()).padStart(2,"0") + " " + MESES_ABR[d.getMonth()] + " " + d.getFullYear() + ", " + d.toLocaleTimeString("es-HN", {hour:"2-digit", minute:"2-digit"});
 }
 // Fecha compacta (DD/MM/AA), solo para la tabla de amortización — con el formato largo de
 // fmtDate ("07 de ago de 2026") esa columna se partía en dos líneas siempre.
@@ -803,8 +813,7 @@ function jrMananaISO(){ const d = new Date(); d.setDate(d.getDate()+1); return d
 function fmtDateCompacto(dateStr){
   if(!dateStr) return "—";
   const d = new Date(dateStr + "T00:00:00");
-  const meses = ["ene","feb","mar","abr","may","jun","jul","ago","sept","oct","nov","dic"];
-  return `${String(d.getDate()).padStart(2,"0")}-${meses[d.getMonth()]}-${d.getFullYear()}`;
+  return `${String(d.getDate()).padStart(2,"0")}\u00a0${MESES_ABR[d.getMonth()]}\u00a0${d.getFullYear()}`;
 }
 function fmtDateCorta(dateStr){
   if(!dateStr) return "—";
@@ -1393,8 +1402,8 @@ function viewBloqueo(){
     <div style="width:92px;height:92px;border-radius:24px;background:${GOLD};display:flex;align-items:center;justify-content:center;color:${NAVY};font-weight:700;font-size:34px;margin-bottom:18px;box-shadow:0 8px 24px rgba(0,0,0,.25);"><span class="jr-sigla">${sigla}</span></div>
     <div style="text-align:center;margin:0 0 22px;"><b style="display:block;font-size:20px;font-weight:700;color:#F3F0E8;letter-spacing:-.01em;">${saludoBq.saludo}</b><span style="display:block;margin-top:3px;font-size:13px;color:rgba(243,240,232,.7);">${saludoBq.fecha}</span></div>
     ${state.config.pin ? `<p style="text-align:center;margin:0 0 12px;color:rgba(255,255,255,.6);font-size:13px;">Ingresar clave</p>
-    <input type="password" id="f_pinIngresado" inputmode="${modoClave()}" autocomplete="off" class="input-clave-bloqueo"
-      style="width:100%;max-width:220px;text-align:center;font-size:22px;letter-spacing:6px;padding:12px;border-radius:12px;box-sizing:border-box;"
+    <input type="text" id="f_pinIngresado" inputmode="${modoClave()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="input-clave-bloqueo"
+      style="width:100%;max-width:220px;text-align:center;font-size:22px;letter-spacing:6px;padding:12px;border-radius:12px;box-sizing:border-box;-webkit-text-security:disc;"
       maxlength="32" placeholder="••••" onkeypress="if(event.key==='Enter') intentarDesbloquear()" oninput="autoIntentarSiListo(this.value, intentarDesbloquear)">
     <a href="javascript:void(0)" onclick="olvidoClavePregunta()" style="color:rgba(255,255,255,.55);font-size:12.5px;margin-top:18px;text-decoration:underline;">¿Olvidaste tu clave?</a>` : `<button class="btn btn-gold" style="max-width:220px;width:100%;" onclick="entrarSinClave()">Ingresar</button>`}
   </div>`;
@@ -1565,6 +1574,14 @@ function render(){
   sincronizarTemaAuto();
   document.documentElement.setAttribute("data-theme", state.config.temaOscuro ? "dark" : "light");
   if(!state.desbloqueado){
+    // Si la pantalla de clave ya está dibujada, NO se reconstruye (otro render, como el de la
+    // licencia o la nube, borraría los dígitos que la persona ya iba escribiendo): solo se vuelve
+    // a poner el cursor.
+    const yaPuesto = document.getElementById("f_pinIngresado");
+    if(yaPuesto && document.getElementById("app").contains(yaPuesto)){
+      if(document.activeElement !== yaPuesto) yaPuesto.focus();
+      return;
+    }
     const appEl = document.getElementById("app");
     appEl.style.padding = "0";
     appEl.style.background = NAVY;
@@ -1574,6 +1591,8 @@ function render(){
     if(elp) elp.focus();
     return;
   }
+  // Si Ajustes ya se abrió con la clave en esta sesión, volver con "atrás" no vuelve a pedirla.
+  if(state.vista==="ajustesClave" && state.tab==="inicio" && (state.ajustesDesbloqueado || !state.config.pin)) state.vista = "ajustes";
   document.getElementById("app").style.padding = "";
   document.getElementById("app").style.background = "";
   guardarNav();
@@ -1776,7 +1795,7 @@ function datosReporteGeneral(){
     const r = resumen(p);
     const atraso = r.proximaFecha ? diasAtraso(r.proximaFecha) : 0;
     return { codigo:p.codigo, cliente:(cli?cli.nombre:"—"), capital:money(p.capital), estado:(atraso>0 ? "Vencido" : r.estado),
-             saldo:money(r.saldoPendiente), prox:(r.proximaFecha ? fmtDateCorta(r.proximaFecha) : "—") };
+             saldo:money(r.saldoPendiente), prox:(r.proximaFecha ? fmtDateCompacto(r.proximaFecha) : "—") };
   });
   return { prestado:prestado, cobrado:cobrado, filas:filas };
 }
@@ -2037,7 +2056,7 @@ function viewReporteModificaciones(){
   const totalNoSustanciales = eventos.filter(e=>e.tipo==="no_sustancial").length;
   const td = "padding:5px 6px;white-space:nowrap;";
   const filas = eventos.map(e=>`<tr>
-      <td style="${td}">${fmtDateCorta(e.fecha)}</td>
+      <td style="${td}">${fmtDateCompacto(e.fecha)}</td>
       <td style="${td}">${e.codigo}${e.tipo==="sustancial"&&e.codigoOrigen!=="—"?` <span style="color:#8a8680;font-size:11px;">(de ${e.codigoOrigen})</span>`:""}</td>
       <td style="${td}">${e.cliente}</td>
       <td style="${td}">${e.tipo==="sustancial"?"Sustancial":"No sustancial"}</td>
@@ -2080,17 +2099,44 @@ function verOcultarClaveSync(){
   el.type = el.type === "password" ? "text" : "password";
 }
 // Lo que se guarda en la nube junto a los datos: la mora, el abono por días, el nombre del negocio y los 4 mensajes
-// (WhatsApp y SMS, recordatorio y pendiente). La clave, la huella y la URL/clave de la nube NUNCA se suben.
+// (WhatsApp y SMS, recordatorio y pendiente). La clave y la huella NUNCA se suben.
 const CLAVES_CONFIG_NUBE = ["abonoPorDias","nombreNegocio","plantillaRecordatorio","plantillaPendiente","plantillaSmsRecordatorio","plantillaSmsPendiente"];
+function mezclarBitacora(extra){
+  try{
+    const lim = state.config.bitacoraLimpiadoEn || "";
+    const seen = {}, out = [];
+    (state.config.bitacora||[]).concat(Array.isArray(extra) ? extra : []).forEach(function(e){
+      if(!e || !e.f || (lim && e.f <= lim)) return;
+      const k = e.f + "|" + e.t + "|" + e.i;
+      if(seen[k]) return;
+      seen[k] = 1; out.push(e);
+    });
+    out.sort(function(x,y){ return x.f < y.f ? 1 : x.f > y.f ? -1 : 0; });
+    if(out.length > 300) out.length = 300;
+    state.config.bitacora = out;
+  }catch(e){}
+}
+function jrLimpiarBitacora(){
+  { const si = confirm("¿Limpiar el historial de cambios? Se borran las anotaciones de este y de tus otros celulares que usen la misma nube. Esto no se puede deshacer.");
+    if(!si) return;
+    state.config.bitacoraLimpiadoEn = new Date().toISOString();
+    state.config.bitacora = [];
+    save(); render(); }
+}
 function configNube(){
-  const c = { tasaMoraDiaria: state.config.tasaMoraDiaria };
-  CLAVES_CONFIG_NUBE.forEach(function(k){ c[k] = k === "abonoPorDias" ? state.config[k]===true : (state.config[k]||""); });
+  const c = { tasaMoraDiaria: state.config.tasaMoraDiaria, bitacora: (state.config.bitacora||[]).slice(0,300), bitacoraLimpiadoEn: state.config.bitacoraLimpiadoEn||"", umbralModificacionSustancial: state.config.umbralModificacionSustancial };
+  CLAVES_CONFIG_NUBE.forEach(function(k){ c[k] = (k === "abonoPorDias") ? state.config[k]===true : (state.config[k]||""); });
   return c;
 }
 function aplicarConfigNube(c){
   if(!c) return;
   if(c.tasaMoraDiaria!==undefined) state.config.tasaMoraDiaria = c.tasaMoraDiaria;
-  CLAVES_CONFIG_NUBE.forEach(function(k){ if(c[k]!==undefined) state.config[k] = c[k]; });
+  if(c.umbralModificacionSustancial!==undefined) state.config.umbralModificacionSustancial = c.umbralModificacionSustancial;
+  if(c.bitacoraLimpiadoEn && c.bitacoraLimpiadoEn > (state.config.bitacoraLimpiadoEn||"")) state.config.bitacoraLimpiadoEn = c.bitacoraLimpiadoEn;
+  mezclarBitacora(c.bitacora);
+  CLAVES_CONFIG_NUBE.forEach(function(k){
+    if(c[k]!==undefined) state.config[k] = c[k];
+  });
 }
 async function subirNube(silencioso){
   const url = (state.config.syncUrl||"").trim();
@@ -2425,7 +2471,7 @@ function viewAjustes(){
       <input type="checkbox" id="f_autoSync" style="width:auto;" ${state.config.autoSync!==false?"checked":""} onchange="state.config.autoSync=this.checked; save({sinAutoSync:true});">
       <span style="font-size:14px;">Guardar automáticamente en la nube después de cada cambio</span>
     </label>
-    ${(state.config.ultimaSubida || state.config.ultimaDescarga) ? `<p class="hint" style="margin:0 0 10px;">${state.config.ultimaSubida?`↑ Última subida: ${new Date(state.config.ultimaSubida).toLocaleString("es-HN")}`:""}${(state.config.ultimaSubida && state.config.ultimaDescarga)?" · ":""}${state.config.ultimaDescarga?`↓ Última descarga: ${new Date(state.config.ultimaDescarga).toLocaleString("es-HN")}`:""}</p>` : ""}
+    ${(state.config.ultimaSubida || state.config.ultimaDescarga) ? `<p class="hint" style="margin:0 0 10px;">${state.config.ultimaSubida?`↑ Última subida: ${fmtFechaHora(state.config.ultimaSubida)}`:""}${(state.config.ultimaSubida && state.config.ultimaDescarga)?" · ":""}${state.config.ultimaDescarga?`↓ Última descarga: ${fmtFechaHora(state.config.ultimaDescarga)}`:""}</p>` : ""}
     <div class="flexrow">
       <button class="btn btn-outline" onclick="subirNube()" ${state.syncBusy?"disabled style='opacity:.5'":""}>${state.syncBusy==="push"?"Subiendo...":"Subir a la nube"}</button>
       <button class="btn btn-outline" onclick="descargarNube()" ${state.syncBusy?"disabled style='opacity:.5'":""}>${state.syncBusy==="pull"?"Descargando...":"Descargar de la nube"}</button>
@@ -2513,7 +2559,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-historial" data-titulo="Historial de cambios">
     ${jrHistorialGlobalHtml()}
   </div>
-  <p id="aj-version">JR Prestamito · versión 1.36.3</p>`;
+  <p id="aj-version">JR Prestamito · versión 1.36.4</p>`;
 }
 
 function viewClientes(){
@@ -2866,7 +2912,7 @@ function jrBitacora(tipo, p, detalle, cambios){
 }
 function jrBitacoraItemHtml(e){
   const dt = new Date(e.f);
-  const fs = isNaN(dt) ? "" : dt.toLocaleDateString("es-HN", {day:"2-digit", month:"short", year:"numeric"}) + " " + dt.toLocaleTimeString("es-HN", {hour:"2-digit", minute:"2-digit"});
+  const fs = fmtFechaHora(e.f);
   const etiqueta = e.t==="correccion" ? "Corrección" : e.t==="pago_eliminado" ? "Pago eliminado" : "Préstamo eliminado";
   const det = (e.x && e.x.length)
     ? e.x.map(function(c){ return jrEscapeHtml(c.n) + ": " + jrEscapeHtml(c.a) + " → " + jrEscapeHtml(c.d); }).join("<br>")
@@ -2882,7 +2928,7 @@ function jrHistorialGlobalHtml(){
   const lista = (state.config.bitacora || []).slice(0, 50);
   return `<p style="font-weight:600;margin:0 0 4px;">Historial de cambios</p>
     <p class="hint" style="margin:0 0 8px;">Se anotan las correcciones de préstamos con pagos y los pagos o préstamos eliminados.</p>
-    ${lista.length ? lista.map(jrBitacoraItemHtml).join("") : `<p class="hint" style="margin:0;">Todavía no hay cambios registrados.</p>`}`;
+    ${lista.length ? lista.map(jrBitacoraItemHtml).join("") + `<div class="flexrow" style="margin-top:10px;"><button class="btn btn-outline" onclick="jrLimpiarBitacora()">Limpiar historial</button></div>` : `<p class="hint" style="margin:0;">Todavía no hay cambios registrados.</p>`}`;
 }
 function abrirCorreccionPrestamo(){
   const f = window._nf;
@@ -2953,7 +2999,7 @@ function viewNuevoPrestamo(){
       : editando ? `<p class="hint" style="margin-bottom:12px;">Editando ${f.codigo} — cambiar estos datos puede afectar la tabla de amortización.</p>` : ""}
     ${state.clientes.length===0 ? `<p style="color:#a32d2d;font-size:13px;">Agrega un cliente primero en la pestaña Clientes.</p>` : ""}
     <label><span>N° de préstamo</span><input id="nf_codigo" type="text" value="${f.codigo||""}" ${editando?"disabled class='campo-fijo'":""} oninput="window._nf.codigo=this.value.toUpperCase(); render()"></label>
-    <label><span>Cliente</span><select${dis} onchange="window._nf.clienteId=this.value; render()">${opts}</select></label>
+    <label><span>Cliente</span><select id="nf_cliente"${dis} onchange="window._nf.clienteId=this.value; render()">${opts}</select></label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
       <label style="margin:0;"><span>Capital a financiar (L)</span><input id="nf_capital"${dis} type="text" inputmode="decimal" value="${f.capital}" oninput="window._nf.capital=filtrarDecimal(this.value); render()"></label>
       <label style="margin:0;"><span>Tasa de interés (%)</span><input id="nf_tasa"${dis} type="text" inputmode="decimal" value="${f.tasa}" oninput="window._nf.tasa=filtrarDecimal(this.value); render()"></label>
@@ -2997,6 +3043,23 @@ function abrirEditarPrestamo(id){
   requestAnimationFrame(function(){ window.scrollTo(0, 0); });
   setTimeout(function(){ window.scrollTo(0, 0); }, 80);
 }
+function faltantesPrestamo(f, incluirCliente){
+  const esIndef = f.metodo === METODOS[5];
+  const falta = [];
+  if(incluirCliente && !f.clienteId) falta.push({ txt: "Cliente", id: "nf_cliente" });
+  if(!f.capital || !(Number(f.capital) > 0)) falta.push({ txt: "Capital a financiar", id: "nf_capital" });
+  if(f.tasa === "" || f.tasa === undefined || f.tasa === null) falta.push({ txt: "Tasa de interés", id: "nf_tasa" });
+  if(!esIndef && !(Number(f.cuotas) > 0)) falta.push({ txt: "Cantidad de cuotas", id: "nf_cuotas" });
+  if(!f.fechaInicio) falta.push({ txt: "Fecha del préstamo", id: "nf_fecha" });
+  return falta;
+}
+function avisarFaltantes(falta, prefijoId){
+  const txt = falta.map(function(x){ return x.txt; });
+  const lista = txt.length > 1 ? txt.slice(0, -1).join(", ") + " y " + txt[txt.length - 1] : txt[0];
+  alert((txt.length === 1 ? "Falta completar: " : "Faltan por completar: ") + lista + ".");
+  const el = document.getElementById(falta[0].id.replace("nf_", prefijoId || "nf_"));
+  if(el){ try{ el.scrollIntoView({ block: "center" }); el.focus(); }catch(e){} }
+}
 function guardarPrestamo(){
   const f = window._nf;
   const esIndef = f.metodo === METODOS[5];
@@ -3004,7 +3067,8 @@ function guardarPrestamo(){
     alert("Este préstamo ya tiene pagos: para cambiar sus condiciones usa Refinanciar o \"Corregir con clave\".");
     return;
   }
-  if(!f.clienteId || !f.capital || !f.tasa || (!esIndef && !f.cuotas)) return;
+  const falta = faltantesPrestamo(f, true);
+  if(falta.length){ avisarFaltantes(falta); return; }
   const codigoDeseado = (f.codigo||"").trim();
   if(!codigoDeseado){ alert("Ponle un número de préstamo."); return; }
   const duplicado = state.prestamos.find(x=>x.codigo===codigoDeseado && x.id!==f.editId);
@@ -3034,11 +3098,16 @@ function abrirRefinanciar(id){
     origenId: id, enganche:"", adicional:"", tasa:p.tasa, periodo:p.periodo, metodo:p.metodo,
     cuotas: p.cuotas || "", fechaInicio: hoyISO()
   };
+  window._rf.datosIniciales = datosCalculoRefinanciar(window._rf);
   state.vista = "refinanciar";
   render();
 }
+function datosCalculoRefinanciar(f){
+  return JSON.stringify([f.adicional, String(f.tasa), f.periodo, f.metodo, String(f.cuotas)]);
+}
 function viewRefinanciar(){
   const f = window._rf;
+  if(!f.verNIIF && datosCalculoRefinanciar(f) !== f.datosIniciales) f.verNIIF = true;
   const origen = state.prestamos.find(x=>x.id===f.origenId);
   if(!origen){ state.vista="lista"; return viewPrestamos(); }
   const cli = state.clientes.find(c=>c.id===origen.clienteId);
@@ -3123,7 +3192,6 @@ function viewRefinanciar(){
       <p style="color:#fff;font-size:22px;font-weight:700;margin:4px 0 0;">${money(capitalPendiente)}</p>
       <p style="color:rgba(255,255,255,.7);font-size:12px;margin:2px 0 0;">capital pendiente a refinanciar</p>
     </div>
-    ${clasificacionHtml || `<p class="hint nota-ayuda" style="margin-bottom:12px;">Completa la tasa, cuotas y método abajo para ver aquí la clasificación NIIF PYMES (sustancial o no) de este refinanciamiento.</p>`}
     <label><span>Monto adicional a desembolsar (L, opcional)</span><input id="rf_adicional" type="text" inputmode="decimal" value="${f.adicional}" oninput="window._rf.adicional=filtrarDecimal(this.value); render()"></label>
     <label><span>Tasa de interés por período (%)</span><input id="rf_tasa" type="text" inputmode="decimal" value="${f.tasa}" oninput="window._rf.tasa=filtrarDecimal(this.value); render()"></label>
     <label><span>Período de pago</span><select onchange="window._rf.periodo=this.value; render()">${periodoOpts}</select></label>
@@ -3133,6 +3201,7 @@ function viewRefinanciar(){
     ${interesHtml}
     ${fechaHtml}
     ${previewHtml}
+    ${f.verNIIF ? clasificacionHtml : ""}
     <div class="flexrow">
       <button class="btn btn-outline" onclick="window._rf=null; state.vista='detalle'; render()">Cancelar</button>
       <button class="btn btn-gold" onclick="guardarRefinanciamiento()" ${nuevoCapital<=0?"disabled style='opacity:.4'":""}>Confirmar refinanciamiento</button>
@@ -3227,7 +3296,12 @@ function guardarRefinanciamiento(){
   const origen = state.prestamos.find(x=>x.id===f.origenId);
   if(!origen) return;
   const esIndef = f.metodo === METODOS[5];
-  if(!f.tasa || (!esIndef && !f.cuotas)) return;
+  if(!f.tasa || (!esIndef && !f.cuotas)){
+    const fl = [];
+    if(!f.tasa) fl.push({ txt: "Tasa de interés", id: "nf_tasa" });
+    if(!esIndef && !f.cuotas) fl.push({ txt: "Cantidad de cuotas", id: "nf_cuotas" });
+    avisarFaltantes(fl, "rf_"); return;
+  }
   const r = resumen(origen);
   const capitalPendiente = r.capitalPendiente || 0;
   const enganche = Number(f.enganche)||0;
@@ -3757,7 +3831,7 @@ function pdfReporteModificaciones(){
   const filas = eventos.map(function(e){
     const g = Math.abs(e.gananciaPerdida)>=0.005 ? {t:money(e.gananciaPerdida), color:(e.gananciaPerdida>=0?[0,121,106]:[163,45,45])} : "—";
     const tasa = (e.tasaAntes!=null && e.tasaAntes!==e.tasaDespues) ? (e.tasaAntes+"% a "+e.tasaDespues+"%") : (e.tasaDespues+"%");
-    return [fmtDateCorta(e.fecha), e.codigo + (e.tipo==="sustancial" && e.codigoOrigen!=="—" ? " (de "+e.codigoOrigen+")" : ""), e.cliente,
+    return [fmtDateCompacto(e.fecha), e.codigo + (e.tipo==="sustancial" && e.codigoOrigen!=="—" ? " (de "+e.codigoOrigen+")" : ""), e.cliente,
             e.tipo==="sustancial" ? "Sustancial" : "No sustancial", e.capitalAntes!=null ? money(e.capitalAntes) : "—", money(e.capitalDespues), tasa, g];
   });
   y = jrPDFTabla(doc, y, cols, filas, {fontSize:8}) + 6;
