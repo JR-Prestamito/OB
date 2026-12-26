@@ -3101,6 +3101,8 @@ function abrirRefinanciar(id){
   window._rf.datosIniciales = datosCalculoRefinanciar(window._rf);
   state.vista = "refinanciar";
   render();
+  window.scrollTo(0, 0);
+  requestAnimationFrame(function(){ window.scrollTo(0, 0); });
 }
 function datosCalculoRefinanciar(f){
   return JSON.stringify([f.adicional, String(f.tasa), f.periodo, f.metodo, String(f.cuotas)]);
