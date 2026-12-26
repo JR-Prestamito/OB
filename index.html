@@ -2434,7 +2434,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-nombre-negocio">
     <p style="font-weight:600;margin:0 0 4px;">Nombre del negocio</p>
     <p class="hint" style="margin:0 0 10px;">Este nombre aparece en el encabezado de la app, en los recibos, la tabla de amortización y los reportes.</p>
-    <label><span>Nombre a mostrar</span><input id="f_nombreNegocio" type="text" value="${nombreNegocio()}" oninput="state.config.nombreNegocio=this.value; save();"></label>
+    <label><span>Nombre a mostrar</span><input id="f_nombreNegocio" type="text" value="${nombreNegocio()}" oninput="state.config.nombreNegocio=this.value; save({sinAutoSync:true,sinPortal:true});" onchange="save(); render();"></label>
   </div>
   <div class="row-card" style="display:block;" id="sec-respaldo">
     <p style="font-weight:600;margin:0 0 4px;">Respaldo de datos</p>
@@ -2559,7 +2559,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-historial" data-titulo="Historial de cambios">
     ${jrHistorialGlobalHtml()}
   </div>
-  <p id="aj-version">JR Prestamito · versión 1.36.4</p>`;
+  <p id="aj-version">JR Prestamito · versión 1.36.5</p>`;
 }
 
 function viewClientes(){
