@@ -1387,8 +1387,12 @@ function badge(estado){
   const cls = estado==="Pagado" ? "b-pagado" : estado==="Vencido" ? "b-vencido" : estado==="Refinanciado" ? "b-refinanciado" : "b-activo";
   return `<span class="badge ${cls}">${estado}</span>`;
 }
-function nombreNegocio(){
+function nombreNegocioRaw(){
   return (state.config && state.config.nombreNegocio) ? state.config.nombreNegocio : "JR PRESTAMITO";
+}
+function nombreNegocio(){
+  const n = nombreNegocioRaw();
+  return (state.config && state.config.nombreMayus === true) ? n.toUpperCase() : n;
 }
 function autoIntentarSiListo(valorActual, fn){
   const pin = (state.config && state.config.pin) ? String(state.config.pin) : "";
@@ -1399,6 +1403,7 @@ function viewBloqueo(){
   const saludoBq = inicioSaludo();
   return `<div style="position:relative;min-height:100vh;min-height:100dvh;background:linear-gradient(160deg,${NAVY} 0%,#1b2a4a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;box-sizing:border-box;">
     <p style="position:absolute;top:calc(64px + env(safe-area-inset-top));left:20px;right:20px;text-align:left;color:${GOLD};font-weight:800;font-size:13px;letter-spacing:.08em;margin:0;">BIENVENIDO A JR PRESTAMITO</p>
+    <p style="position:absolute;top:calc(86px + env(safe-area-inset-top));left:20px;right:20px;text-align:left;color:rgba(243,240,232,.78);font-size:12px;font-weight:600;letter-spacing:.02em;margin:0;">Administrador de Préstamos y Cobros</p>
     <div style="width:92px;height:92px;border-radius:24px;background:${GOLD};display:flex;align-items:center;justify-content:center;color:${NAVY};font-weight:700;font-size:34px;margin-bottom:18px;box-shadow:0 8px 24px rgba(0,0,0,.25);"><span class="jr-sigla">${sigla}</span></div>
     <div style="text-align:center;margin:0 0 22px;"><b style="display:block;font-size:20px;font-weight:700;color:#F3F0E8;letter-spacing:-.01em;">${saludoBq.saludo}</b><span style="display:block;margin-top:3px;font-size:13px;color:rgba(243,240,232,.7);">${saludoBq.fecha}</span></div>
     ${state.config.pin ? `<p style="text-align:center;margin:0 0 12px;color:rgba(255,255,255,.6);font-size:13px;">Ingresar clave</p>
@@ -1586,7 +1591,7 @@ function render(){
     appEl.style.padding = "0";
     appEl.style.background = NAVY;
     appEl.innerHTML = viewBloqueo();
-    document.title = nombreNegocio();
+    document.title = "JR Prestamito";
     const elp = document.getElementById("f_pinIngresado");
     if(elp) elp.focus();
     return;
@@ -1675,7 +1680,7 @@ function render(){
     }
   }
   window.scrollTo(0, scrollY);
-  document.title = nombreNegocio();
+  document.title = "JR Prestamito";
   medirEncabezado();
 }
 // Mide la altura real del encabezado (que ahora queda fijo/sticky arriba) para que el
@@ -2100,7 +2105,7 @@ function verOcultarClaveSync(){
 }
 // Lo que se guarda en la nube junto a los datos: la mora, el abono por días, el nombre del negocio y los 4 mensajes
 // (WhatsApp y SMS, recordatorio y pendiente). La clave y la huella NUNCA se suben.
-const CLAVES_CONFIG_NUBE = ["abonoPorDias","nombreNegocio","plantillaRecordatorio","plantillaPendiente","plantillaSmsRecordatorio","plantillaSmsPendiente"];
+const CLAVES_CONFIG_NUBE = ["abonoPorDias","nombreNegocio","nombreMayus","plantillaRecordatorio","plantillaPendiente","plantillaSmsRecordatorio","plantillaSmsPendiente"];
 function mezclarBitacora(extra){
   try{
     const lim = state.config.bitacoraLimpiadoEn || "";
@@ -2125,7 +2130,7 @@ function jrLimpiarBitacora(){
 }
 function configNube(){
   const c = { tasaMoraDiaria: state.config.tasaMoraDiaria, bitacora: (state.config.bitacora||[]).slice(0,300), bitacoraLimpiadoEn: state.config.bitacoraLimpiadoEn||"", umbralModificacionSustancial: state.config.umbralModificacionSustancial };
-  CLAVES_CONFIG_NUBE.forEach(function(k){ c[k] = (k === "abonoPorDias") ? state.config[k]===true : (state.config[k]||""); });
+  CLAVES_CONFIG_NUBE.forEach(function(k){ c[k] = (k === "abonoPorDias" || k === "nombreMayus") ? state.config[k]===true : (state.config[k]||""); });
   return c;
 }
 function aplicarConfigNube(c){
@@ -2434,7 +2439,8 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-nombre-negocio">
     <p style="font-weight:600;margin:0 0 4px;">Nombre del negocio</p>
     <p class="hint" style="margin:0 0 10px;">Este nombre aparece en el encabezado de la app, en los recibos, la tabla de amortización y los reportes.</p>
-    <label><span>Nombre a mostrar</span><input id="f_nombreNegocio" type="text" value="${nombreNegocio()}" oninput="state.config.nombreNegocio=this.value; save({sinAutoSync:true,sinPortal:true});" onchange="save(); render();"></label>
+    <label><span>Nombre a mostrar</span><input id="f_nombreNegocio" type="text" value="${nombreNegocioRaw()}" oninput="state.config.nombreNegocio=this.value; save({sinAutoSync:true,sinPortal:true});" onchange="save(); render();"></label>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0 0;"><input type="checkbox" id="f_nombreMayus" style="width:auto;margin:0;" ${state.config.nombreMayus===true?"checked":""} onchange="state.config.nombreMayus=this.checked; save(); render();"><span>Mostrar el nombre en MAYÚSCULAS</span></label>
   </div>
   <div class="row-card" style="display:block;" id="sec-respaldo">
     <p style="font-weight:600;margin:0 0 4px;">Respaldo de datos</p>
@@ -2559,7 +2565,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-historial" data-titulo="Historial de cambios">
     ${jrHistorialGlobalHtml()}
   </div>
-  <p id="aj-version">JR Prestamito · versión 1.36.5</p>`;
+  <p id="aj-version">JR Prestamito · versión 1.37.0</p>`;
 }
 
 function viewClientes(){
