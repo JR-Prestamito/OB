@@ -80,6 +80,10 @@
   details.row-card .mini-stats div p{margin:0;}
   details.row-card .mini-stats .lbl{font-size:11px;color:#8a8680;}
   details.row-card .mini-stats .val{font-size:14px;font-weight:600;}
+  .recibos-cli .mini-stats{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 10px;padding-bottom:10px;border-bottom:1px dashed #e5e1d8;}
+  .recibos-cli .mini-stats div p{margin:0;}
+  .recibos-cli .mini-stats .lbl{font-size:11px;color:#8a8680;}
+  .recibos-cli .mini-stats .val{font-size:14px;font-weight:600;}
   .badge{font-size:11px;padding:3px 9px;border-radius:99px;font-weight:600;white-space:nowrap;}
   .b-activo{background:rgba(0,121,106,.14);color:#00796A;}
   .b-pagado{background:rgba(0,121,106,.14);color:#00796A;}
@@ -180,13 +184,31 @@
   #recibo-imprimible .rc-f{padding:5px 0;border-bottom:1px dashed #e5e1d8;}
   #recibo-imprimible .rc-f small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#8a8680;}
   #recibo-imprimible .rc-f b{display:block;margin-top:0;line-height:1.25;font-size:15.5px;color:var(--navy);}
-  #recibo-imprimible .rc-f.rc-big b{font-size:25px;line-height:1.15;}
+  #recibo-imprimible .rc-f.rc-big b{font-size:22px;line-height:1.15;}
   #recibo-imprimible .rc-f.rc-ult{border-bottom:none;}
   #recibo-imprimible .rc-par{display:flex;gap:16px;}
   #recibo-imprimible .rc-par > div{flex:1;}
   #recibo-imprimible .rc-det{padding:3px 0;border-bottom:1px dashed #e5e1d8;}
   #recibo-imprimible .rc-det .rline{font-size:14px;border-bottom:none;padding:2px 0;}
+  #recibo-imprimible .rc-det .rline > span:first-child{flex:1;display:flex;align-items:baseline;}
+  #recibo-imprimible .rc-det .rline > span:first-child::after{content:"";flex:1;margin:0 8px;border-bottom:1px dotted #cfcac0;}
   #recibo-imprimible .rline{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px dashed #e5e1d8;}
+  /* Recibo compacto */
+  #recibo-imprimible{padding:10px 14px;border-radius:14px;line-height:1.2;}
+  #recibo-imprimible .rc-neg{margin:0 0 2px;font-size:19px;}
+  #recibo-imprimible .rc-tit{margin:0 0 2px;font-size:11px;letter-spacing:2px;}
+  #recibo-imprimible .rc-f{padding:3px 0;}
+  #recibo-imprimible .rc-f small{font-size:11px;letter-spacing:.05em;}
+  #recibo-imprimible .rc-f b{font-size:13.5px;line-height:1.2;}
+  #recibo-imprimible .rc-f.rc-big b{font-size:18px;}
+  #recibo-imprimible .rc-par{gap:12px;}
+  #recibo-imprimible .rc-det{padding:2px 0;}
+  #recibo-imprimible .rc-det .rline{font-size:12.5px;padding:1px 0;}
+  #recibo-imprimible .hint{font-size:11px;}
+  /* Sin líneas divisorias y encabezado algo separado de los datos */
+  #recibo-imprimible .rc-f, #recibo-imprimible .rc-det{border-bottom:none;}
+  #recibo-imprimible .rc-neg{margin:4px 0;}
+  #recibo-imprimible .rc-tit{margin-bottom:9px;}
   #reporte-imprimible{background:#fff;border:1px solid #e5e1d8;border-radius:16px;padding:20px;}
   #reporte-imprimible h2{font-size:16px;margin:0 0 2px;color:var(--navy);}
   #tabla-imprimible{background:#fff;border:1px solid #e5e1d8;border-radius:16px;padding:20px;}
@@ -397,6 +419,7 @@ html:not([data-theme="dark"]) .fila-inicio{background:#FBF9F4 !important;}
 [data-theme="dark"] #recibo-imprimible .rc-f b{color:#F3F0E8;}
 [data-theme="dark"] #recibo-imprimible .rc-f,[data-theme="dark"] #recibo-imprimible .rc-det{border-bottom-color:rgba(255,255,255,.18);}
 [data-theme="dark"] #recibo-imprimible .rc-f.rc-ult{border-bottom:none;}
+[data-theme="dark"] #recibo-imprimible .rc-det .rline > span:first-child::after{border-bottom-color:rgba(255,255,255,.28);}
 [data-theme="dark"] #recibo-imprimible .rline{border-bottom-color:rgba(255,255,255,.18) !important;}
 [data-theme="dark"] details.row-card[open] summary{background:rgba(255,255,255,.05) !important;border-bottom-color:rgba(255,255,255,.1) !important;}
 [data-theme="dark"] details.row-card .mini-stats{border-bottom-color:rgba(255,255,255,.18) !important;}
@@ -1614,6 +1637,9 @@ function render(){
   if(state.vista==="ajustesClave" && state.tab==="inicio" && (state.ajustesDesbloqueado || !state.config.pin)) state.vista = "ajustes";
   document.getElementById("app").style.padding = "";
   document.getElementById("app").style.background = "";
+  // Al cambiar de sección se cierran todas las listas.
+  if(window._tabAnterior && window._tabAnterior !== state.tab && state.vista !== "recibo") cerrarDesplegables();
+  window._tabAnterior = state.tab;
   guardarNav();
   if(typeof navRastrear === "function") navRastrear();
   // Guarda qué campo tenía el foco (y la posición del cursor) antes de reconstruir el DOM.
@@ -1638,6 +1664,10 @@ function render(){
   if(state.tab==="pagos" && state.vista==="recibo"){
     html += `<button class="backbtn" onclick="state.vista='lista'; render();">‹</button>`;
   }
+  const enRecibosCliente = state.tab==="pagos" && state.vista==="lista" && !!pagosClienteAbierto();
+  if(enRecibosCliente){
+    html += `<button class="backbtn" onclick="state.pagoAbierto=null; state._pgSecAbierta=null; render();">‹</button>`;
+  }
   if(state.tab==="inicio" && state.vista==="reportePDF"){
     html += `<button class="backbtn" onclick="state.vista='ajustes'; render();">‹</button>`;
   }
@@ -1653,7 +1683,7 @@ function render(){
   const tituloAjustes = state.tab==="inicio" && (state.vista==="ajustes" || state.vista==="ajustesClave") ? ((state.vista==="ajustes" && state._ajGrupo && grupoAjustesPorClave(state._ajGrupo)) ? grupoAjustesPorClave(state._ajGrupo).t : "Ajustes") : null;
   const tituloReporte = state.tab==="inicio" && state.vista==="reportePDF" ? "Reporte para PDF" : null;
   const tituloResultados = state.tab==="inicio" && state.vista==="estadoResultados" ? "Estado de resultados" : (state.tab==="inicio" && state.vista==="reporteModificaciones" ? "Modificaciones y refinanciamientos" : null);
-  html += `<div><p>${nombreNegocio()}</p><h1>${state.tab==="prestamos"&&state.vista==="cartera"?"Cartera vencida":(state.tab==="prestamos"&&state.vista==="refinanciar"?"Refinanciar":(state.tab==="pagos"&&state.vista==="recibo"?"Recibo de pago":(tituloReporte||tituloResultados||tituloAjustes||titles[state.tab])))}</h1></div>
+  html += `<div><p>${nombreNegocio()}</p><h1>${state.tab==="prestamos"&&state.vista==="cartera"?"Cartera vencida":(state.tab==="prestamos"&&state.vista==="refinanciar"?"Refinanciar":(state.tab==="pagos"&&state.vista==="recibo"?"Recibo de pago":enRecibosCliente?"Recibos":(tituloReporte||tituloResultados||tituloAjustes||titles[state.tab])))}</h1></div>
     </div>`;
   html += `<div style="display:flex;align-items:center;gap:4px;"><button class="backbtn" style="margin-right:0;" title="Actualizar" onclick="actualizarApp()">${ICONS.refresh}</button>`;
   if(state.tab==="inicio" && state.vista==="lista"){
@@ -2579,7 +2609,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-historial" data-titulo="Historial de cambios">
     ${jrHistorialGlobalHtml()}
   </div>
-  <p id="aj-version">JR Préstamos · versión 1.38.0</p>`;
+  <p id="aj-version">JR Préstamos · versión 1.39.0</p>`;
 }
 
 function viewClientes(){
@@ -2713,7 +2743,7 @@ function viewPrestamos(){
   if(state.vista==="cartera") return viewCartera();
   if(state.vista==="refinanciar") return viewRefinanciar();
 
-  let html = `<div class="toprow buscador">
+  let html = `<div class="toprow buscador jr-fijo">
     <input id="f_buscarPrestamo" type="text" name="q" placeholder="Buscar préstamo (código o cliente)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="flex:1;" value="${state.qPrestamos||""}" oninput="state.qPrestamos=this.value; filtrarListaPrestamos();">
   </div>
   <div class="fab-wrap"><button class="fab" title="Nuevo préstamo" onclick="abrirNuevoPrestamo()">+</button></div>
@@ -2749,7 +2779,7 @@ function renderListaPrestamos(){
     const _cls = {"Vencido":"st-venc","Activo":"st-act","Pagado":"st-pag","Refinanciado":"st-ref"}[nombre];
     const _plural = {"Vencido":"Vencidos","Activo":"Activos","Pagado":"Pagados","Refinanciado":"Refinanciados"}[nombre];
     const _bq = filtro !== "";
-    const _abierto = _bq ? true : (state._grpAbierto === undefined ? nombre === "Vencido" : state._grpAbierto === nombre);
+    const _abierto = _bq ? true : (state._grpAbierto === nombre);
     html += `<details class="row-card grp-det grp-card" ${_bq?'data-busq="1" ':''}${_abierto?"open":""} ontoggle="grpToggle(this,'${nombre}')"><summary class="grp-sum ${_cls}"><span>${_plural} (${lista.length})</span></summary><div class="cuerpo">`;
     lista.forEach(({p, r, estado})=>{
       const cli = state.clientes.find(c=>c.id===p.clienteId);
@@ -3642,64 +3672,9 @@ function dibujarMarcaDeAgua(doc, texto, anchoPag, altoPag){
   doc.setTextColor(0,0,0);
 }
 function generarPDFRecibo(p, cli, d){
-  const { jsPDF } = window.jspdf;
-  const width = 80; // ancho tipo recibo/ticket, no una hoja carta con espacio de sobra
-  // Se dibuja dos veces: una en una hoja de prueba muy alta, solo para medir cuánto mide el
-  // recibo (los valores largos, como el concepto, se parten en varias líneas), y otra en el
-  // PDF final con el alto exacto. Así nada se sale de la hoja ni sobra espacio.
-  const dibujar = (doc, altoFinal)=>{
-    if(altoFinal) dibujarMarcaDeAgua(doc, "PAGADO", width, altoFinal);
-    let y = 10;
-    const B = bloquesRecibo(d);
-    // Nombre del negocio (dorado) y debajo "RECIBO DE PAGO" con las letras espaciadas.
-    const nom = nombreNegocio();
-    let fs = 15;
-    doc.setFont("helvetica","bold"); doc.setFontSize(fs);
-    while(doc.getTextWidth(nom) > width-12 && fs > 9){ fs -= 0.5; doc.setFontSize(fs); }
-    doc.setTextColor(154,116,64);
-    doc.text(nom, width/2, y, {align:"center"}); y += 6.5;
-    doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setTextColor(27,42,74);
-    { const tit = "RECIBO DE PAGO", esp = 0.9; let w = 0;
-      for(let i=0;i<tit.length;i++) w += doc.getTextWidth(tit[i]) + (i<tit.length-1 ? esp : 0);
-      let x = width/2 - w/2;
-      for(let i=0;i<tit.length;i++){ doc.text(tit[i], x, y); x += doc.getTextWidth(tit[i]) + esp; } }
-    y += 8;
-    const sep = ()=>{ doc.setDrawColor(225,225,225); doc.setLineWidth(0.2); doc.line(6, y, width-6, y); };
-    const campo = (c, ultimo)=>{
-      doc.setFont("helvetica","normal"); doc.setFontSize(6.5); doc.setTextColor(125,125,125);
-      doc.text(String(c.l).toUpperCase(), 6, y);
-      if(c.l2) doc.text(String(c.l2).toUpperCase(), width/2 + 1, y); y += c.big ? 5.4 : 3.9;
-      doc.setFont("helvetica","bold"); doc.setFontSize(c.big ? 16 : 10); doc.setTextColor(27,42,74);
-      const lh = c.big ? 6 : 4.4;
-      const lin = doc.splitTextToSize(String(c.v), width-12);
-      lin.forEach((t,i)=> doc.text(t, 6, y + i*lh));
-      if(c.l2) doc.text(String(c.v2), width/2 + 1, y);
-      y += (lin.length-1)*lh + 1.8;
-      if(!ultimo){ sep(); y += 3.6; }
-    };
-    B.campos.forEach(c=> campo(c, false));
-    if(B.detalle.length){
-      doc.setFontSize(9);
-      B.detalle.forEach(x=>{
-        doc.setFont("helvetica","normal");
-        doc.setTextColor(70,70,70);
-        doc.text(x.l, 6, y);
-        doc.setTextColor(40,40,40);
-        doc.text(String(x.v), width-6, y, {align:"right"});
-        y += 4.4;
-      });
-      y -= 1.5; sep(); y += 3.6;
-    }
-    campo(B.saldo, true);
-    y += 5;
-    doc.setFont("helvetica","italic"); doc.setFontSize(9); doc.setTextColor(120,120,120);
-    doc.text("¡Gracias por su pago!", width/2, y, {align:"center"});
-    return y;
-  };
-  const yFinal = dibujar(new jsPDF({unit:"mm", format:[width, 1000]}), 0);
-  const alto = yFinal + 5;
-  const doc = new jsPDF({unit:"mm", format:[width, alto]});
-  dibujar(doc, alto);
+  const c = lienzoRecibo(), w = 80, h = w*c.height/c.width;
+  const doc = new window.jspdf.jsPDF({ unit:"mm", format:[w,h], orientation: h>=w ? "p" : "l" });
+  doc.addImage(c.toDataURL("image/png"), "PNG", 0, 0, w, h);
   return doc;
 }
 
@@ -4027,89 +4002,84 @@ async function compartirPDF(doc, filename){
 // Dibuja el mismo recibo del PDF (mismas medidas en mm, mismo texto y marca de agua "PAGADO")
 // directo en un canvas, asi no depende de internet ni de ninguna libreria. Imprimir sigue
 // usando el PDF (sale nitido y en el tamano exacto del ticket).
+// El recibo que se imprime o envía es una copia del que se ve en pantalla (siempre en modo claro).
+function lienzoRecibo(){
+  const el = document.getElementById("recibo-imprimible");
+  if(!el) throw new Error("sin recibo");
+  const raiz = document.documentElement, tema = raiz.getAttribute("data-theme"), ancho = el.style.width;
+  raiz.setAttribute("data-theme","light");
+  el.style.width = Math.min(el.offsetWidth, 380) + "px";
+  try{
+    const R = el.getBoundingClientRect(), S = 3;
+    const c = document.createElement("canvas");
+    const M = 12;   // margen blanco alrededor
+    c.width = Math.round((R.width+2*M)*S); c.height = Math.round((R.height+2*M)*S);
+    const x = c.getContext("2d");
+    x.scale(S,S); x.fillStyle = "#fff"; x.fillRect(0,0,R.width+2*M,R.height+2*M); x.translate(M,M);
+    const poner = (cs)=>{ x.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; x.fillStyle = cs.color; };
+    const raya = (x1,x2,y,w,estilo,color)=>{
+      x.save(); x.strokeStyle = color; x.lineWidth = w;
+      x.setLineDash(estilo==="dashed" ? [3,3] : estilo==="dotted" ? [w,w*2] : []);
+      x.beginPath(); x.moveTo(x1,y); x.lineTo(x2,y); x.stroke(); x.restore();
+    };
+    const m = getComputedStyle(el,"::before");
+    x.save(); x.translate(R.width/2, R.height/2); x.rotate(-28*Math.PI/180); poner(m);
+    x.textBaseline = "middle";
+    const marca = el.getAttribute("data-marca")||"", le = parseFloat(m.letterSpacing)||0;
+    let px = -(x.measureText(marca).width + le*(marca.length-1))/2;
+    for(const l of marca){ x.fillText(l,px,0); px += x.measureText(l).width + le; }
+    x.restore();
+    el.querySelectorAll("*").forEach(n=>{
+      const cs = getComputedStyle(n), w = parseFloat(cs.borderBottomWidth)||0, r = n.getBoundingClientRect();
+      if(w) raya(r.left-R.left, r.right-R.left, r.bottom-R.top-w/2, w, cs.borderBottomStyle, cs.borderBottomColor);
+    });
+    const it = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
+    let nodo;
+    while((nodo = it.nextNode())){
+      const cs = getComputedStyle(nodo.parentElement), sep = parseFloat(cs.letterSpacing)||0;
+      poner(cs); x.textBaseline = "alphabetic";
+      const fs = parseFloat(cs.fontSize), med = x.measureText("Mg");
+      const a = med.fontBoundingBoxAscent || fs*0.93, d = med.fontBoundingBoxDescent || fs*0.23;
+      const re = sep ? /\S/g : /\S+/g;
+      let t, base = 0, fin = 0;
+      // Si el texto cabe en un renglón se dibuja completo, para que los espacios salgan como en pantalla.
+      const txt = nodo.data.replace(/\s+/g," ").trim();
+      if(!sep && txt){
+        rg.setStart(nodo, nodo.data.search(/\S/)); rg.setEnd(nodo, nodo.data.trimEnd().length);
+        if(rg.getClientRects().length === 1){
+          const r = rg.getBoundingClientRect();
+          base = r.top - R.top + (r.height-a-d)/2 + a; fin = r.right - R.left;
+          x.fillText(cs.textTransform==="uppercase" ? txt.toUpperCase() : txt, r.left-R.left, base, Math.max(1, r.width));
+          re.lastIndex = nodo.data.length;
+        }
+      }
+      while((t = re.exec(nodo.data))){
+        rg.setStart(nodo, t.index); rg.setEnd(nodo, t.index + t[0].length);
+        const r = rg.getBoundingClientRect();
+        const s = cs.textTransform==="uppercase" ? t[0].toUpperCase() : t[0];
+        base = r.top - R.top + (r.height-a-d)/2 + a; fin = r.right - R.left;
+        x.fillText(s, r.left-R.left, base, Math.max(1, r.width - sep));
+      }
+      // Línea de puntos entre el concepto y su monto.
+      const s = nodo.parentElement;
+      if(s.matches(".rc-det .rline > span:first-child")){
+        const x2 = s.getBoundingClientRect().right - R.left - 8;
+        if(x2 > fin+8) raya(fin+8, x2, base, 1, "dotted", "#cfcac0");
+      }
+    }
+    const e = getComputedStyle(el);
+    x.strokeStyle = e.borderTopColor; x.lineWidth = 1; x.beginPath();
+    if(x.roundRect) x.roundRect(0.5,0.5,R.width-1,R.height-1,16); else x.rect(0.5,0.5,R.width-1,R.height-1);
+    x.stroke();
+    return c;
+  } finally {
+    el.style.width = ancho;
+    raiz.setAttribute("data-theme", tema || "light");
+  }
+}
 function generarImagenRecibo(d){
-  const width = 80;      // mm, igual que el PDF
-  const K = 10;          // pixeles por mm (80 mm = 800 px de ancho)
-  const PT = 0.3528 * K; // pixeles por punto tipografico
-  const FONT = "Helvetica, Arial, sans-serif";
-  const dibujar = (ctx, altoFinal)=>{
-    const font = (est, pt)=>{ ctx.font = `${est} ${pt*PT}px ${FONT}`; };
-    const ancho = (t, est, pt)=>{ font(est, pt); return ctx.measureText(t).width / K; };
-    const texto = (t, x, y, est, pt, color, align)=>{
-      font(est, pt); ctx.fillStyle = color; ctx.textAlign = align || "left"; ctx.textBaseline = "alphabetic";
-      ctx.fillText(t, x*K, y*K);
-    };
-    const linea = (y)=>{
-      ctx.strokeStyle = "rgb(220,220,220)"; ctx.lineWidth = 0.2*K;
-      ctx.beginPath(); ctx.moveTo(6*K, y*K); ctx.lineTo((width-6)*K, y*K); ctx.stroke();
-    };
-    // Parte un texto largo en varias lineas para que quepa en el ancho disponible (mm).
-    const partir = (t, maxW, est, pt)=>{
-      const lins = []; let act = "";
-      String(t).split(/\s+/).forEach(w=>{
-        const prueba = act ? act+" "+w : w;
-        if(!act || ancho(prueba, est, pt) <= maxW){ act = prueba; } else { lins.push(act); act = w; }
-      });
-      lins.push(act);
-      return lins;
-    };
-    if(altoFinal){
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width*K, altoFinal*K);
-      // Marca de agua en diagonal, muy tenue, detras del texto.
-      const t = "PAGADO", rad = 30*Math.PI/180;
-      let size = 24.2;
-      while(size > 8 && ancho(t, "bold", size)*Math.cos(rad) > width-10) size -= 1;
-      ctx.save();
-      ctx.translate(width/2*K, altoFinal/2*K); ctx.rotate(-rad);
-      font("bold", size); ctx.fillStyle = "rgba(27,42,74,0.10)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(t, 0, 0);
-      ctx.restore();
-    }
-    let y = 10;
-    const B = bloquesRecibo(d);
-    const nom = nombreNegocio();
-    let fs = 15;
-    while(ancho(nom, "bold", fs) > width-12 && fs > 9) fs -= 0.5;
-    texto(nom, width/2, y, "bold", fs, "rgb(154,116,64)", "center"); y += 6.5;
-    { const tit = "RECIBO DE PAGO", esp = 0.9; let w = 0;
-      for(let i=0;i<tit.length;i++) w += ancho(tit[i], "bold", 8) + (i<tit.length-1 ? esp : 0);
-      let x = width/2 - w/2;
-      for(let i=0;i<tit.length;i++){ texto(tit[i], x, y, "bold", 8, "rgb(27,42,74)", "left"); x += ancho(tit[i], "bold", 8) + esp; } }
-    y += 8;
-    const campo = (c, ultimo)=>{
-      texto(String(c.l).toUpperCase(), 6, y, "normal", 6.5, "rgb(125,125,125)");
-      if(c.l2) texto(String(c.l2).toUpperCase(), width/2 + 1, y, "normal", 6.5, "rgb(125,125,125)");
-      y += c.big ? 5.4 : 3.9;
-      const lh = c.big ? 6 : 4.4, pt = c.big ? 16 : 10;
-      const lin = partir(c.v, width-12, "bold", pt);
-      lin.forEach((t,i)=> texto(t, 6, y + i*lh, "bold", pt, "rgb(27,42,74)"));
-      if(c.l2) texto(String(c.v2), width/2 + 1, y, "bold", pt, "rgb(27,42,74)");
-      y += (lin.length-1)*lh + 1.8;
-      if(!ultimo){ linea(y); y += 3.6; }
-    };
-    B.campos.forEach(c=> campo(c, false));
-    if(B.detalle.length){
-      B.detalle.forEach(x=>{
-        texto(x.l, 6, y, "normal", 9, "rgb(70,70,70)");
-        texto(String(x.v), width-6, y, "normal", 9, "rgb(40,40,40)", "right");
-        y += 4.4;
-      });
-      y -= 1.5; linea(y); y += 3.6;
-    }
-    campo(B.saldo, true);
-    y += 5;
-    texto("\u00a1Gracias por su pago!", width/2, y, "italic", 9, "rgb(120,120,120)", "center");
-    return y;
-  };
-  // Primero se mide (en un canvas diminuto) cuanto mide el recibo y luego se dibuja con el alto exacto.
-  const medir = document.createElement("canvas");
-  const yFinal = dibujar(medir.getContext("2d"), 0);
-  const alto = yFinal + 5;
-  const canvas = document.createElement("canvas");
-  canvas.width = width*K; canvas.height = Math.ceil(alto*K);
-  dibujar(canvas.getContext("2d"), alto);
   return new Promise((resolve, reject)=>{
-    canvas.toBlob(b => b ? resolve(b) : reject(new Error("sin imagen")), "image/png");
+    lienzoRecibo().toBlob(b => b ? resolve(b) : reject(new Error("sin imagen")), "image/png");
   });
 }
 async function compartirImagen(blob, filename){
@@ -4609,7 +4579,8 @@ function viewPagos(){
   };
   prestamosConMovs.sort((a,b)=> fechaMasReciente(b).localeCompare(fechaMasReciente(a)));
 
-  const tarjetas = prestamosConMovs.map(p=>{
+  const abierto = pagosClienteAbierto();
+  const tarjeta = p=>{
     const cli = state.clientes.find(c=>c.id===p.clienteId);
     const nombre = cli?cli.nombre:"—";
     const r = resumen(p);
@@ -4628,34 +4599,33 @@ function viewPagos(){
     const contarTransacciones = (lista)=> lista.filter(pg=> !(pg.tipo==="abono_capital" && pg.cuotaId && buscarLigado(lista,pg))).length;
     const numPagosTotal = contarTransacciones(vigentes) + contarTransacciones(archivados);
 
-    return `<details class="row-card pago-sec" data-id="${p.id}" ${state.pagoAbierto===p.id?"open":""}>
-      <summary onclick="togglePagoSec(event,'${p.id}')">
-        <div><p class="name">${nombre}</p><p class="sub">${p.codigo} · ${numPagosTotal} pago${numPagosTotal===1?"":"s"}${numModificaciones>0?` · ${numModificaciones} ${numModificaciones===1?"modificación":"modificaciones"}`:""}</p></div>
-        <p style="font-size:15px;font-weight:600;color:#00796A;margin:0;">${money(totalGeneral)}</p>
-      </summary>
-      <div class="cuerpo">
+    const resumenCli = `<div><p class="name">${nombre}</p><p class="sub">${p.codigo} · ${numPagosTotal} pago${numPagosTotal===1?"":"s"}${numModificaciones>0?` · ${numModificaciones} ${numModificaciones===1?"modificación":"modificaciones"}`:""}</p></div>
+      <p style="font-size:15px;font-weight:600;color:#00796A;margin:0;">${money(totalGeneral)}</p>`;
+    if(abierto !== p) return `<div class="row-card" style="cursor:pointer;" onclick="abrirPagosCliente('${p.id}')">${resumenCli}</div>`;
+    return `<div class="recibos-cli"><div class="jr-fijo"><div class="row-card">${resumenCli}</div>
         <div class="mini-stats">
           <div><p class="lbl">Capital prestado (neto)</p><p class="val">${money(capitalDesembolsadoNeto(p))}</p></div>
           <div><p class="lbl">Capital pendiente hoy</p><p class="val">${money(r.capitalPendiente||0)}</p></div>
           <div><p class="lbl">Total cobrado</p><p class="val">${money(totalGeneral)}</p></div>
         </div>
+        </div>
         ${vigentes.length ? `<details class="pg-sec" ${state._pgSecAbierta==="pgv-"+p.id?"open":""} ontoggle="pgSecToggle(this,'pgv-${p.id}')"><summary><span>Pagos vigentes (${vigentes.length})</span><b>${money(totalVigente)}</b></summary>${vigentes.map(pg=>filaVigente(p,pg,vigentes)).join("")}</details>` : `<p class="empty" style="padding:8px 0;">Sin pagos vigentes.</p>`}
         ${archivados.length ? `<details class="pg-sec" ${state._pgSecAbierta==="pga-"+p.id?"open":""} ontoggle="pgSecToggle(this,'pga-${p.id}')"><summary><span>De antes de modificar (${archivados.length})</span><b>${money(totalArchivado)}</b></summary>${archivados.map(pg=>filaArchivada(p,pg,archivados)).join("")}</details>` : ""}
-      </div>
-    </details>`;
-  });
+      </div>`;
+  };
 
-  return tarjetas.join("");
+  return abierto ? tarjeta(abierto) : prestamosConMovs.map(tarjeta).join("");
 }
-// Acordeon del historial de pagos: solo una seccion abierta a la vez. La abierta se guarda en
-// state.pagoAbierto, asi al abrir un recibo y volver, la misma seccion sigue abierta.
-function togglePagoSec(ev, id){
-  ev.preventDefault();
-  const abrir = state.pagoAbierto !== id;
-  state.pagoAbierto = abrir ? id : null;
-  document.querySelectorAll("details.pago-sec").forEach(function(d){
-    d.open = abrir && d.getAttribute("data-id") === id;
-  });
+// Historial de pagos: al tocar un cliente sus recibos se abren en pantalla aparte.
+// El préstamo abierto se guarda en state.pagoAbierto, así al volver de un recibo se sigue ahí.
+function pagosClienteAbierto(){
+  return state.prestamos.find(p => p.id===state.pagoAbierto && ((p.pagos&&p.pagos.length) || pagosArchivados(p).length>0)) || null;
+}
+function abrirPagosCliente(id){
+  state.pagoAbierto = id;
+  state._pgSecAbierta = "pgv-"+id;
+  render();
+  window.scrollTo(0, 0);
 }
 function eliminarPago(prestamoId, pagoId){
   const p = state.prestamos.find(x=>x.id===prestamoId);
@@ -4731,6 +4701,22 @@ function conceptoPago(p, pg, abonoLigado){
   if(pg.soloCapital) return "Abono a capital";
   if(esPagoInteresRefi(pg)) return "Interés acumulado al refinanciar";
   if(pg.tipo==="enganche") return "Enganche al refinanciar";
+  // Pago de antes de una modificación: la cuota se busca en el préstamo tal como era entonces.
+  if(!(p.pagos||[]).some(x=> x===pg || (pg.id && x.id===pg.id))){
+    const hist = (p.historialModificaciones||[]).concat(p.modificaciones||[]);
+    for(const m of hist){
+      const pagos = m.pagosPrevios || [];
+      if(!pagos.some(x=> x===pg || (pg.id ? x.id===pg.id : (x.fecha===pg.fecha && x.monto===pg.monto)))) continue;
+      const antes = Object.assign({}, p, {
+        capital:m.capitalAnterior, tasa:m.tasaAnterior, periodo:m.periodoAnterior, metodo:m.metodoAnterior,
+        cuotas:m.cuotasAnterior, fechaInicio:m.fechaInicioAnterior||p.fechaInicio,
+        pagos:pagos, ajustesCapital:m.ajustesPrevios||[],
+        historialModificaciones:[], modificaciones:[], liquidadoAnticipado:false, refinanciado:false
+      });
+      return conceptoPago(antes, pagos.find(x=> x===pg || (pg.id ? x.id===pg.id : (x.fecha===pg.fecha && x.monto===pg.monto))), abonoLigado);
+    }
+  }
+  if(pg.tipo==="abono_capital" && !abonoLigado) return "Abono a capital";
   let base = "Abono / cuota";
   try{
     const tabla = resumen(p).tabla || [];
@@ -4869,7 +4855,13 @@ function datosRecibo(p, cli, pg0, idx){
   }
   const saldoEntonces = saldoAlMomentoDelPago(p, pg, abonoLigado);
   const r = resumen(p);
-  return { pg, abonoLigado, numRecibo, totalPago, lineas, saldo: saldoEntonces!==null ? saldoEntonces : r.saldoPendiente, saldoDelMomento: saldoEntonces!==null };
+  let proximo = null;
+  try{
+    const ult = (p.pagos||[]).slice(-1)[0];
+    const esUltimo = ult && ult.id && (ult.id === pg.id || (abonoLigado && ult.id === abonoLigado.id));
+    if(esUltimo && r.estado === "Activo" && r.proximaFecha) proximo = fmtDate(r.proximaFecha);
+  }catch(e){ proximo = null; }
+  return { pg, abonoLigado, numRecibo, totalPago, lineas, saldo: saldoEntonces!==null ? saldoEntonces : r.saldoPendiente, saldoDelMomento: saldoEntonces!==null, proximo };
 }
 // Reparte las líneas del recibo en: datos en columna (etiqueta arriba, valor abajo), el detalle
 // del pago (Cuota, interés, capital, abono... una fila "a la par") y el saldo. Lo usan la pantalla,
@@ -4898,7 +4890,8 @@ function bloquesRecibo(d){
     if(x) detalle.push({ l: n, v: x.v });
   });
   const saldo = { l: d.saldoDelMomento ? "Saldo pendiente después de este pago" : "Saldo pendiente actual del préstamo", v: money(d.saldo) };
-  return { campos: campos, detalle: detalle, saldo: saldo };
+  const proximo = d.proximo ? { l:"Próximo pago", v: d.proximo } : null;
+  return { campos: campos, detalle: detalle, saldo: saldo, proximo: proximo };
 }
 function viewRecibo(){
   const sel = state.reciboSel || {};
@@ -4911,9 +4904,10 @@ function viewRecibo(){
   const d = datosRecibo(p, cli, pg0, idx);
   const pg = d.pg;
   const B = bloquesRecibo(d);
+  const no = t => String(t).replace("No.", '<span style="text-transform:none">No.</span>');
   const camposHtml = B.campos.map(c => c.l2
-    ? `<div class="rc-f rc-par"><div><small>${c.l}</small><b>${c.v}</b></div><div><small>${c.l2}</small><b>${c.v2}</b></div></div>`
-    : `<div class="rc-f${c.big?" rc-big":""}"><small>${c.l}</small><b>${c.v}</b></div>`).join("\n      ");
+    ? `<div class="rc-f rc-par"><div><small>${no(c.l)}</small><b>${c.v}</b></div><div><small>${no(c.l2)}</small><b>${c.v2}</b></div></div>`
+    : `<div class="rc-f${c.big?" rc-big":""}"><small>${no(c.l)}</small><b>${c.v}</b></div>`).join("\n      ");
   const detalleHtml = B.detalle.length ? `<div class="rc-det">` + B.detalle.map(x => `<div class="rline"><span>${x.l}</span><span>${x.v}</span></div>`).join("") + `</div>` : "";
 
   return `
@@ -4922,8 +4916,9 @@ function viewRecibo(){
       <p class="rc-tit">RECIBO DE PAGO</p>
       ${camposHtml}
       ${detalleHtml}
-      <div class="rc-f rc-ult"><small>${B.saldo.l}</small><b>${B.saldo.v}</b></div>
-      <p class="hint" style="margin-top:14px;text-align:center;">Gracias por su pago.</p>
+      <div class="rc-f${B.proximo?"":" rc-ult"}"><small>${B.saldo.l}</small><b>${B.saldo.v}</b></div>
+      ${B.proximo ? `<div class="rc-f rc-ult"><small>${B.proximo.l}</small><b>${B.proximo.v}</b></div>` : ""}
+      <p class="hint" style="margin-top:6px;text-align:center;">Gracias por su pago.</p>
     </div>
     <div class="flexrow" style="margin-top:16px;">
       <button class="btn btn-outline" onclick="state.vista='lista'; render();">Volver</button>
@@ -5105,10 +5100,11 @@ async function licArrancar(){
   }
   function snap(){
     return { tab:state.tab, vista:state.vista, seleccionId:state.seleccionId||null,
-             clienteEditId:state.clienteEditId||null, reciboSel:state.reciboSel||null };
+             clienteEditId:state.clienteEditId||null, reciboSel:state.reciboSel||null,
+             pagoAbierto:state.tab==="pagos" ? (state.pagoAbierto||null) : null };
   }
   function firma(s){
-    return [s.tab, s.vista, s.seleccionId||"", s.clienteEditId||"", (s.reciboSel&&s.reciboSel.pagoId)||""].join("|");
+    return [s.tab, s.vista, s.seleccionId||"", s.clienteEditId||"", (s.reciboSel&&s.reciboSel.pagoId)||"", s.pagoAbierto||""].join("|");
   }
   // Se llama desde render(): lleva el recorrido de la sección actual.
   window.navRastrear = function(){
@@ -5131,6 +5127,7 @@ async function licArrancar(){
   function restaurar(s){
     state.tab = s.tab; state.vista = s.vista; state.seleccionId = s.seleccionId;
     state.clienteEditId = s.clienteEditId; state.reciboSel = s.reciboSel;
+    state.pagoAbierto = s.pagoAbierto;
     window._nf = null; window._rf = null;
     volviendo = true; render();
   }
@@ -5156,6 +5153,7 @@ async function licArrancar(){
       state._origenInicio = false; state.tab = "inicio"; state.vista = "lista"; state.seleccionId = null;
       return;
     }
+    if(t==="pagos" && v==="lista" && state.pagoAbierto){ state.pagoAbierto = null; state._pgSecAbierta = null; return; }
     if(v!=="lista"){
       if(t==="prestamos" && v==="nuevo") window._nf = null;
       if(t==="clientes") state.clienteEditId = null;
@@ -5332,6 +5330,38 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
     if(document.visibilityState === "visible" && Date.now() - _jrUltRevision > 30*60*1000) jrPedirRevision();
   });
 }
+</script>
+<style>
+  /* Recibos de un cliente y lista de préstamos: lo de arriba queda fijo */
+  .jr-fijo{position:sticky;top:var(--jr-top,0px);z-index:30;background:var(--jr-fondo,#F7F5F0);padding-top:8px;margin-top:-8px;}
+  .jr-fijo .row-card{margin-bottom:0;}
+  .toprow.jr-fijo{margin-bottom:0;padding-bottom:12px;}
+  .recibos-cli .mini-stats{margin-bottom:0;}
+  .recibos-cli .pg-sec>summary{position:sticky;top:var(--jr-top2,0px);z-index:20;background:var(--jr-fondo,#F7F5F0);}
+  #lista-prestamos details.grp-det{overflow:visible;}
+  #lista-prestamos details.grp-det[open]>summary{position:sticky;top:var(--jr-top2,0px);z-index:20;}
+</style>
+<script>
+/* Encabezados fijos: la lista pasa por debajo de la sección abierta */
+(function(){
+  let raf = 0;
+  function fijar(){
+    raf = 0;
+    const h = document.querySelector("header"); if(!h) return;
+    const top = h.offsetHeight;
+    let fondo = getComputedStyle(document.body).backgroundColor;
+    if(fondo === "rgba(0, 0, 0, 0)") fondo = getComputedStyle(document.documentElement).backgroundColor;
+    const r = document.documentElement.style;
+    r.setProperty("--jr-fondo", fondo);
+    r.setProperty("--jr-top", top + "px");
+    const b = document.querySelector(".jr-fijo");
+    r.setProperty("--jr-top2", (top + (b ? b.offsetHeight : 0)) + "px");
+  }
+  function pedir(){ if(!raf) raf = requestAnimationFrame(fijar); }
+  new MutationObserver(pedir).observe(document.body, {childList:true, subtree:true});
+  window.addEventListener("resize", pedir);
+  pedir();
+})();
 </script>
 </body>
 </html>
