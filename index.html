@@ -209,6 +209,7 @@
   #recibo-imprimible .rc-f, #recibo-imprimible .rc-det{border-bottom:none;}
   #recibo-imprimible .rc-neg{margin:4px 0;}
   #recibo-imprimible .rc-tit{margin-bottom:9px;}
+  
   #reporte-imprimible{background:#fff;border:1px solid #e5e1d8;border-radius:16px;padding:20px;}
   #reporte-imprimible h2{font-size:16px;margin:0 0 2px;color:var(--navy);}
   #tabla-imprimible{background:#fff;border:1px solid #e5e1d8;border-radius:16px;padding:20px;}
@@ -2609,7 +2610,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-historial" data-titulo="Historial de cambios">
     ${jrHistorialGlobalHtml()}
   </div>
-  <p id="aj-version">JR Préstamos · versión 1.39.0</p>`;
+  <p id="aj-version">JR Préstamos · versión 1.39.1</p>`;
 }
 
 function viewClientes(){
@@ -3671,8 +3672,8 @@ function dibujarMarcaDeAgua(doc, texto, anchoPag, altoPag){
   doc.restoreGraphicsState();
   doc.setTextColor(0,0,0);
 }
-function generarPDFRecibo(p, cli, d){
-  const c = lienzoRecibo(), w = 80, h = w*c.height/c.width;
+function generarPDFRecibo(p, cli, d, modo){
+  const c = lienzoRecibo(modo), w = 80, h = w*c.height/c.width;
   const doc = new window.jspdf.jsPDF({ unit:"mm", format:[w,h], orientation: h>=w ? "p" : "l" });
   doc.addImage(c.toDataURL("image/png"), "PNG", 0, 0, w, h);
   return doc;
@@ -4003,12 +4004,14 @@ async function compartirPDF(doc, filename){
 // directo en un canvas, asi no depende de internet ni de ninguna libreria. Imprimir sigue
 // usando el PDF (sale nitido y en el tamano exacto del ticket).
 // El recibo que se imprime o envía es una copia del que se ve en pantalla (siempre en modo claro).
-function lienzoRecibo(){
+function lienzoRecibo(modo){
   const el = document.getElementById("recibo-imprimible");
   if(!el) throw new Error("sin recibo");
+  el.classList.toggle("impreso", modo==="impreso");
   const raiz = document.documentElement, tema = raiz.getAttribute("data-theme"), ancho = el.style.width;
   raiz.setAttribute("data-theme","light");
   el.style.width = Math.min(el.offsetWidth, 380) + "px";
+  if(window.jrAjustarRecibo) window.jrAjustarRecibo(); // columnas acomodadas antes de dibujar
   try{
     const R = el.getBoundingClientRect(), S = 3;
     const c = document.createElement("canvas");
@@ -4022,6 +4025,18 @@ function lienzoRecibo(){
       x.setLineDash(estilo==="dashed" ? [3,3] : estilo==="dotted" ? [w,w*2] : []);
       x.beginPath(); x.moveTo(x1,y); x.lineTo(x2,y); x.stroke(); x.restore();
     };
+    el.querySelectorAll(".rc-caja").forEach(n=>{
+      const cs = getComputedStyle(n), r = n.getBoundingClientRect();
+      x.beginPath();
+      if(x.roundRect) x.roundRect(r.left-R.left, r.top-R.top, r.width, r.height, 12); else x.rect(r.left-R.left, r.top-R.top, r.width, r.height);
+      x.fillStyle = cs.backgroundColor; x.fill();
+      x.lineWidth = 1; x.strokeStyle = cs.borderTopColor; x.stroke();
+    });
+    const firma = el.querySelector(".rc-firma");
+    if(firma && firma.offsetHeight){
+      const r = firma.getBoundingClientRect();
+      raya(r.left-R.left, r.right-R.left, r.top-R.top+0.5, 1, "solid", getComputedStyle(firma).borderTopColor);
+    }
     const m = getComputedStyle(el,"::before");
     x.save(); x.translate(R.width/2, R.height/2); x.rotate(-28*Math.PI/180); poner(m);
     x.textBaseline = "middle";
@@ -4031,7 +4046,7 @@ function lienzoRecibo(){
     x.restore();
     el.querySelectorAll("*").forEach(n=>{
       const cs = getComputedStyle(n), w = parseFloat(cs.borderBottomWidth)||0, r = n.getBoundingClientRect();
-      if(w) raya(r.left-R.left, r.right-R.left, r.bottom-R.top-w/2, w, cs.borderBottomStyle, cs.borderBottomColor);
+      if(w && !n.classList.contains("rc-caja")) raya(r.left-R.left, r.right-R.left, r.bottom-R.top-w/2, w, cs.borderBottomStyle, cs.borderBottomColor);
     });
     const it = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
     let nodo;
@@ -4074,6 +4089,7 @@ function lienzoRecibo(){
     return c;
   } finally {
     el.style.width = ancho;
+    el.classList.remove("impreso");
     raiz.setAttribute("data-theme", tema || "light");
   }
 }
@@ -4178,7 +4194,7 @@ function imprimirRecibo(){
   const pg0 = rr.pg0, idx = rr.idx;
   if(!pg0) return;
   cargarJsPDF(function(){
-    const doc = generarPDFRecibo(p, cli, datosRecibo(p, cli, pg0, idx));
+    const doc = generarPDFRecibo(p, cli, datosRecibo(p, cli, pg0, idx), "impreso");
     imprimirPDFDoc(doc);
   });
 }
@@ -4601,7 +4617,7 @@ function viewPagos(){
 
     const resumenCli = `<div><p class="name">${nombre}</p><p class="sub">${p.codigo} · ${numPagosTotal} pago${numPagosTotal===1?"":"s"}${numModificaciones>0?` · ${numModificaciones} ${numModificaciones===1?"modificación":"modificaciones"}`:""}</p></div>
       <p style="font-size:15px;font-weight:600;color:#00796A;margin:0;">${money(totalGeneral)}</p>`;
-    if(abierto !== p) return `<div class="row-card" style="cursor:pointer;" onclick="abrirPagosCliente('${p.id}')">${resumenCli}</div>`;
+    if(abierto !== p) return `<div class="row-card pago-item" data-texto="${(p.codigo+" "+nombre).toLowerCase().replace(/"/g,"&quot;")}" style="cursor:pointer;${coincidePago((p.codigo+" "+nombre).toLowerCase())?"":"display:none;"}" onclick="abrirPagosCliente('${p.id}')">${resumenCli}</div>`;
     return `<div class="recibos-cli"><div class="jr-fijo"><div class="row-card">${resumenCli}</div>
         <div class="mini-stats">
           <div><p class="lbl">Capital prestado (neto)</p><p class="val">${money(capitalDesembolsadoNeto(p))}</p></div>
@@ -4614,10 +4630,29 @@ function viewPagos(){
       </div>`;
   };
 
-  return abierto ? tarjeta(abierto) : prestamosConMovs.map(tarjeta).join("");
+  if(abierto) return tarjeta(abierto);
+  const tarjetasHtml = prestamosConMovs.map(tarjeta).join("");
+  const hay = prestamosConMovs.some(p=>{ const c = state.clientes.find(x=>x.id===p.clienteId); return coincidePago((p.codigo+" "+(c?c.nombre:"—")).toLowerCase()); });
+  return `<div class="toprow buscador jr-fijo">
+    <input id="f_buscarPago" type="text" name="q" placeholder="Buscar pago (código o cliente)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="flex:1;" value="${(state.qPagos||"").replace(/"/g,"&quot;")}" oninput="filtrarPagos(this.value)">
+  </div>
+  <div id="lista-pagos">${tarjetasHtml}</div>
+  <p class="empty" id="pagos-sin" style="${hay?"display:none;":""}">Ningún pago coincide con la búsqueda.</p>`;
 }
 // Historial de pagos: al tocar un cliente sus recibos se abren en pantalla aparte.
 // El préstamo abierto se guarda en state.pagoAbierto, así al volver de un recibo se sigue ahí.
+function coincidePago(texto){ return texto.includes((state.qPagos||"").toLowerCase()); }
+function filtrarPagos(q){
+  state.qPagos = q;
+  let n = 0;
+  document.querySelectorAll("#lista-pagos .pago-item").forEach(function(d){
+    const ok = coincidePago(d.getAttribute("data-texto"));
+    d.style.display = ok ? "" : "none";
+    if(ok) n++;
+  });
+  const sin = document.getElementById("pagos-sin");
+  if(sin) sin.style.display = n ? "none" : "";
+}
 function pagosClienteAbierto(){
   return state.prestamos.find(p => p.id===state.pagoAbierto && ((p.pagos&&p.pagos.length) || pagosArchivados(p).length>0)) || null;
 }
@@ -4866,6 +4901,16 @@ function datosRecibo(p, cli, pg0, idx){
 // Reparte las líneas del recibo en: datos en columna (etiqueta arriba, valor abajo), el detalle
 // del pago (Cuota, interés, capital, abono... una fila "a la par") y el saldo. Lo usan la pantalla,
 // el PDF y la imagen para que los tres salgan con el mismo orden.
+// "Pago de cuota 6" -> "Cuota 6 de 10" cuando el préstamo tiene un número fijo de cuotas.
+function cuotaDeTotal(d, concepto){
+  const m = /^(?:Pago de cuota|Cuota) (\d+)(?! de )(.*)$/.exec(concepto);
+  const sel = state.reciboSel || {};
+  const p = state.prestamos.find(x=>x.id===sel.prestamoId);
+  if(!m || !p || p.metodo === METODOS[5]) return concepto;
+  if(!(p.pagos||[]).some(x=>x.id===d.pg.id)) return concepto;
+  const total = (resumen(p).tabla||[]).length;
+  return total ? "Cuota " + m[1] + " de " + total + m[2] : concepto;
+}
 function bloquesRecibo(d){
   const ls = d.lineas;
   const ren = {"No. de recibo":"Recibo No.", "Cliente":"Recibido de", "Préstamo":"Préstamo No."};
@@ -4877,9 +4922,12 @@ function bloquesRecibo(d){
   if(campos.length >= 2 && campos[0].l === "Recibo No." && campos[1].l === "Fecha"){
     campos.splice(0, 2, { l: campos[0].l, v: campos[0].v, l2: campos[1].l, v2: campos[1].v });
   }
-  campos.push({ l:"Monto total", v: money(d.totalPago), big:true });
   const iC = ls.findIndex(function(y){ return y.l === "Concepto"; });
-  if(iC >= 0) campos.push({ l:"Concepto", v: ls[iC].v });
+  const iP = campos.findIndex(function(c){ return c.l === "Préstamo No."; });
+  if(iC >= 0 && iP >= 0){
+    campos[iP].l2 = "Concepto";
+    campos[iP].v2 = cuotaDeTotal(d, ls[iC].v);
+  }
   // Debajo del concepto solo van los montos que aplican, planos y en este orden:
   // Capital, Interés, Abono a capital, Mora (los demás renglones se ocultan).
   const resto = iC >= 0 ? ls.slice(iC+1) : [];
@@ -4889,9 +4937,9 @@ function bloquesRecibo(d){
     const x = resto.find(function(y){ return nombres[y.l] === n; });
     if(x) detalle.push({ l: n, v: x.v });
   });
-  const saldo = { l: d.saldoDelMomento ? "Saldo pendiente después de este pago" : "Saldo pendiente actual del préstamo", v: money(d.saldo) };
+  const saldo = { l: d.saldoDelMomento ? "Saldo pendiente" : "Saldo actual", v: money(d.saldo) };
   const proximo = d.proximo ? { l:"Próximo pago", v: d.proximo } : null;
-  return { campos: campos, detalle: detalle, saldo: saldo, proximo: proximo };
+  return { campos: campos, detalle: detalle, monto: money(d.totalPago), saldo: saldo, proximo: proximo };
 }
 function viewRecibo(){
   const sel = state.reciboSel || {};
@@ -4908,7 +4956,7 @@ function viewRecibo(){
   const camposHtml = B.campos.map(c => c.l2
     ? `<div class="rc-f rc-par"><div><small>${no(c.l)}</small><b>${c.v}</b></div><div><small>${no(c.l2)}</small><b>${c.v2}</b></div></div>`
     : `<div class="rc-f${c.big?" rc-big":""}"><small>${no(c.l)}</small><b>${c.v}</b></div>`).join("\n      ");
-  const detalleHtml = B.detalle.length ? `<div class="rc-det">` + B.detalle.map(x => `<div class="rline"><span>${x.l}</span><span>${x.v}</span></div>`).join("") + `</div>` : "";
+  const detalleHtml = `<div class="rc-caja${B.detalle.length?" con":""}"><small>MONTO TOTAL</small><b>${B.monto}</b>${B.detalle.length ? `<div class="rc-det2"><div class="rc-raya"></div>${B.detalle.map(x => `<p class="rc-l"><small>${x.l}</small><small>${x.v}</small></p>`).join("")}</div>` : ""}</div>`;
 
   return `
     <div id="recibo-imprimible" data-marca="PAGADO">
@@ -4916,8 +4964,9 @@ function viewRecibo(){
       <p class="rc-tit">RECIBO DE PAGO</p>
       ${camposHtml}
       ${detalleHtml}
-      <div class="rc-f${B.proximo?"":" rc-ult"}"><small>${B.saldo.l}</small><b>${B.saldo.v}</b></div>
-      ${B.proximo ? `<div class="rc-f rc-ult"><small>${B.proximo.l}</small><b>${B.proximo.v}</b></div>` : ""}
+      ${B.proximo ? `<div class="rc-f rc-par rc-ult"><div><small>${B.saldo.l}</small><b>${B.saldo.v}</b></div><div><small>${B.proximo.l}</small><b>${B.proximo.v}</b></div></div>` : `<div class="rc-f rc-ult"><small>${B.saldo.l}</small><b>${B.saldo.v}</b></div>`}
+      <div class="rc-firma">Firma de quien recibe</div>
+      <p class="rc-valido">Documento válido sin firma</p>
       <p class="hint" style="margin-top:6px;text-align:center;">Gracias por su pago.</p>
     </div>
     <div class="flexrow" style="margin-top:16px;">
@@ -5337,9 +5386,9 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   .jr-fijo .row-card{margin-bottom:0;}
   .toprow.jr-fijo{margin-bottom:0;padding-bottom:12px;}
   .recibos-cli .mini-stats{margin-bottom:0;}
-  .recibos-cli .pg-sec>summary{position:sticky;top:var(--jr-top2,0px);z-index:20;background:var(--jr-fondo,#F7F5F0);}
+  .recibos-cli .pg-sec>summary{position:sticky;top:calc(var(--jr-top2,0px) - 3px);z-index:20;background:var(--jr-fondo,#F7F5F0);}
   #lista-prestamos details.grp-det{overflow:visible;}
-  #lista-prestamos details.grp-det[open]>summary{position:sticky;top:var(--jr-top2,0px);z-index:20;}
+  #lista-prestamos details.grp-det[open]>summary{position:sticky;top:calc(var(--jr-top2,0px) - 3px);z-index:20;background:var(--jr-fondo,#F7F5F0) !important;}
 </style>
 <script>
 /* Encabezados fijos: la lista pasa por debajo de la sección abierta */
@@ -5363,5 +5412,78 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   pedir();
 })();
 </script>
+<script>
+/* Recibo: montos alineados con la fecha y las dos columnas centradas */
+(function(){
+  let raf = 0;
+  function ajustar(){
+    raf = 0;
+    const rec = document.getElementById("recibo-imprimible"); if(!rec) return;
+    const par = rec.querySelector(".rc-par"); if(!par || !par.lastElementChild) return;
+    const bloques = rec.querySelectorAll(".rc-f,.rc-det");
+    bloques.forEach(function(e){ e.style.position = ""; e.style.left = ""; });
+    const col2 = par.lastElementChild.getBoundingClientRect().left;
+    rec.querySelectorAll(".rline").forEach(function(l){
+      const v = l.lastElementChild; if(!v) return;
+      v.style.flex = "none"; v.style.textAlign = "left"; v.style.width = "";
+      const ancho = l.getBoundingClientRect().right - col2;
+      v.style.width = Math.max(ancho, v.getBoundingClientRect().width) + "px";
+    });
+    let fin = 0;
+    const g = document.createRange();
+    bloques.forEach(function(e){
+      const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      while(w.nextNode()){
+        if(!w.currentNode.textContent.trim()) continue;
+        g.selectNodeContents(w.currentNode);
+        fin = Math.max(fin, g.getBoundingClientRect().right);
+      }
+    });
+    const mover = Math.max(0, (par.getBoundingClientRect().right - fin) / 2);
+    bloques.forEach(function(e){ e.style.position = "relative"; e.style.left = mover + "px"; });
+  }
+  window.jrAjustarRecibo = ajustar;
+  function pedir(){ if(!raf) raf = requestAnimationFrame(ajustar); }
+  new MutationObserver(pedir).observe(document.body, {childList:true, subtree:true});
+  window.addEventListener("resize", pedir);
+  if(document.fonts) document.fonts.ready.then(pedir);
+  pedir();
+})();
+</script>
+<style>
+  /* Modo angosto */
+  
+  /* En modo oscuro, sin línea punteada bajo los montos */
+  html[data-theme="dark"] .recibos-cli .mini-stats{border-bottom:none !important;}
+</style>
+<script>
+/* Al cambiar de tema se recalcula el fondo de los encabezados fijos */
+new MutationObserver(function(){ setTimeout(function(){ window.dispatchEvent(new Event("resize")); }, 350); })
+  .observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+</script>
+<style>
+  /* Recibo con cuadro del monto, firma (impreso) y aviso (enviado) */
+  #recibo-imprimible .rc-caja{background:#FBF5EA;border:1px solid #E8D3AC;border-radius:12px;text-align:center;padding:8px 10px;margin:8px 0;}
+  #recibo-imprimible .rc-caja small{display:block;font-size:11px;color:#8a8680;}
+  #recibo-imprimible .rc-caja b{display:block;font-size:20px;margin:2px 0;}
+  html[data-theme="dark"] #recibo-imprimible .rc-caja{background:transparent;border-color:rgba(200,150,62,.45);}
+  #recibo-imprimible .rc-firma{display:none;margin:40px 24px 2px;border-top:1px solid #1B2A4A;padding-top:5px;text-align:center;font-size:11px;color:#6b6862;}
+  #recibo-imprimible .rc-valido{margin:12px 0 0;text-align:center;font-size:11px;font-weight:700;color:#00796A;}
+  #recibo-imprimible.impreso .rc-firma{display:block;}
+  #recibo-imprimible.impreso .rc-valido{display:none;}
+</style>
+<style>
+  /* Detalle del monto: etiqueta a la izquierda y dato a la derecha, en color suave */
+  #recibo-imprimible .rc-caja.con b{border-bottom:1px solid #E8D3AC;padding-bottom:6px;margin-bottom:5px;}
+  #recibo-imprimible .rc-l{display:flex;justify-content:space-between;gap:10px;margin:3px 6px;}
+  #recibo-imprimible .rc-l small{font-size:12px;color:#8a8680;}
+</style>
+<style>
+  /* Detalle del monto recogido al centro (la línea la pone el detalle, no el total) */
+  #recibo-imprimible .rc-caja.con b{border-bottom:none;padding-bottom:0;margin-bottom:0;}
+  #recibo-imprimible .rc-det2{width:max-content;min-width:190px;max-width:100%;margin:6px auto 0;border-bottom:none;}
+  #recibo-imprimible .rc-raya{border-bottom:1px solid #E8D3AC;margin-bottom:5px;height:0;}
+  #recibo-imprimible .rc-det2 .rc-l{margin:3px 0;gap:24px;}
+</style>
 </body>
 </html>
