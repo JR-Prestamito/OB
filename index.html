@@ -176,7 +176,7 @@
   #recibo-imprimible{background:#fff;border:1px solid #e5e1d8;border-radius:16px;padding:16px 18px;position:relative;overflow:hidden;}
   /* Marca de agua del recibo: la palabra PAGADO, en diagonal y muy tenue, detrás del
      contenido (el texto viene del atributo data-marca para no tener que duplicarlo). */
-  #recibo-imprimible::before{content:attr(data-marca);position:absolute;left:0;right:0;top:50%;transform:translateY(-50%) rotate(-28deg);text-align:center;font-size:28.6px;font-weight:800;line-height:1.15;letter-spacing:.14em;text-transform:uppercase;color:rgba(27,42,74,.07);pointer-events:none;z-index:0;padding:0 8px;}
+  #recibo-imprimible::before{content:attr(data-marca);position:absolute;left:0;right:0;top:50%;transform:translateY(-50%) rotate(-28deg);text-align:center;font-size:28.6px;font-weight:800;line-height:1.15;letter-spacing:.14em;text-transform:uppercase;color:transparent;pointer-events:none;z-index:0;padding:0 8px;}
   #recibo-imprimible > *{position:relative;z-index:1;}
   /* Recibo nuevo: nombre del negocio en dorado, "RECIBO DE PAGO" en otro color, y cada dato en columna (etiqueta arriba, valor abajo). */
   #recibo-imprimible .rc-neg{margin:0 0 4px;text-align:center;font-size:24px;font-weight:800;line-height:1.15;letter-spacing:.3px;color:var(--gold);}
@@ -1425,6 +1425,10 @@ function badge(estado){
   const cls = estado==="Pagado" ? "b-pagado" : estado==="Vencido" ? "b-vencido" : estado==="Refinanciado" ? "b-refinanciado" : "b-activo";
   return `<span class="badge ${cls}">${estado}</span>`;
 }
+// Teléfono del negocio (opcional): se muestra bajo el nombre en el recibo.
+function escTelNegocio(){
+  return String((state.config && state.config.telefonoNegocio) || "").trim().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+}
 function nombreNegocioRaw(){
   return (state.config && state.config.nombreNegocio) ? state.config.nombreNegocio : "JR PRÉSTAMOS";
 }
@@ -2335,7 +2339,7 @@ const AJ_SVG = {
   seguridad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
 };
 const AJ_GRUPOS = [
-  { k:"ajg-general", t:"General", d:"Nombre del negocio, apariencia y estilo de Ajustes", i:"general", c:"59,111,176", ids:["sec-nombre-negocio","sec-apariencia","sec-estilo-ajustes"] },
+  { k:"ajg-general", t:"General", d:"Nombre del negocio, apariencia y estilo de Ajustes", i:"general", c:"59,111,176", ids:["sec-nombre-negocio","sec-recibo","sec-apariencia","sec-estilo-ajustes"] },
   { k:"ajg-cobros", t:"Cobros y préstamos", d:"Mora, abonos, modificaciones y reportes", i:"cobros", c:"63,138,94", ids:["sec-mora","sec-abonos","sec-umbral","sec-reportes"] },
   { k:"ajg-recibos", t:"Mensajes", d:"Recordatorios de cobro por WhatsApp y SMS", i:"recibos", c:"184,149,82", ids:["sec-msg-recordatorio","sec-msg-pendiente","sec-msg-sms-recordatorio","sec-msg-sms-pendiente"] },
   { k:"ajg-datos", t:"Datos y nube", d:"Sincronizar y respaldo", i:"datos", c:"47,143,163", ids:["sec-sync","sec-respaldo"] },
@@ -2481,10 +2485,15 @@ function intentarAjustes(){
 }
 function viewAjustes(){
   return `
+  <div class="row-card" style="display:block;" id="sec-recibo">
+    <p style="font-weight:600;margin:0 0 8px;">Datos del recibo</p>
+    ${RECIBO_OPC.map(o=>`<label style="display:flex;flex-direction:row;align-items:center;gap:10px;margin:0 0 10px;"><input type="checkbox" style="width:20px;height:20px;flex:none;margin:0;" ${reciboVe(o[0])?"checked":""} onchange="reciboCambiar('${o[0]}', this.checked)"><span style="margin:0;">${o[1]}</span></label>`).join("")}
+  </div>
   <div class="row-card" style="display:block;" id="sec-nombre-negocio">
     <p style="font-weight:600;margin:0 0 4px;">Nombre del negocio</p>
     <p class="hint" style="margin:0 0 10px;">Este nombre aparece en el encabezado de la app, en los recibos, la tabla de amortización y los reportes.</p>
     <label><span>Nombre a mostrar</span><input id="f_nombreNegocio" type="text" value="${nombreNegocioRaw()}" oninput="state.config.nombreNegocio=this.value; save({sinAutoSync:true});" onchange="save(); render();"></label>
+    <label><span>Teléfono del negocio (sale en el recibo)</span><input id="f_telefonoNegocio" type="tel" value="${escTelNegocio()}" oninput="state.config.telefonoNegocio=this.value; save({sinAutoSync:true,sinPortal:true});" onchange="save(); render();"></label>
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0 0;"><input type="checkbox" id="f_nombreMayus" style="width:auto;margin:0;" ${state.config.nombreMayus===true?"checked":""} onchange="state.config.nombreMayus=this.checked; save(); render();"><span>Mostrar el nombre en MAYÚSCULAS</span></label>
   </div>
   <div class="row-card" style="display:block;" id="sec-respaldo">
@@ -2610,7 +2619,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-historial" data-titulo="Historial de cambios">
     ${jrHistorialGlobalHtml()}
   </div>
-  <p id="aj-version">JR Préstamos · versión 1.39.1</p>`;
+  <p id="aj-version">JR Préstamos · versión 1.40.1</p>`;
 }
 
 function viewClientes(){
@@ -4039,10 +4048,11 @@ function lienzoRecibo(modo){
     }
     const m = getComputedStyle(el,"::before");
     x.save(); x.translate(R.width/2, R.height/2); x.rotate(-28*Math.PI/180); poner(m);
+    x.fillStyle = "rgba(27,42,74,.07)"; // en pantalla va oculta; en la imagen enviada sí se dibuja
     x.textBaseline = "middle";
     const marca = el.getAttribute("data-marca")||"", le = parseFloat(m.letterSpacing)||0;
     let px = -(x.measureText(marca).width + le*(marca.length-1))/2;
-    for(const l of marca){ x.fillText(l,px,0); px += x.measureText(l).width + le; }
+    for(const l of (reciboVe("marca") ? marca : "")){ x.fillText(l,px,0); px += x.measureText(l).width + le; }
     x.restore();
     el.querySelectorAll("*").forEach(n=>{
       const cs = getComputedStyle(n), w = parseFloat(cs.borderBottomWidth)||0, r = n.getBoundingClientRect();
@@ -4658,7 +4668,7 @@ function pagosClienteAbierto(){
 }
 function abrirPagosCliente(id){
   state.pagoAbierto = id;
-  state._pgSecAbierta = "pgv-"+id;
+  state._pgSecAbierta = null;
   render();
   window.scrollTo(0, 0);
 }
@@ -4770,7 +4780,7 @@ function conceptoPago(p, pg, abonoLigado){
       for(let k=0;k<tabla.length;k++){
         if(acum[k] <= antes + 0.01) continue;             // ya estaba pagada antes de este cobro
         if(acum[k] <= despues + 0.01){ completas.push(tabla[k].n!=null ? tabla[k].n : k+1); continue; }
-        if(despues > (k>0?acum[k-1]:0) + 0.01) parcial = tabla[k].n!=null ? tabla[k].n : k+1;
+        if(despues > (k>0?acum[k-1]:0) + 0.01){ parcial = tabla[k].n!=null ? tabla[k].n : k+1; window._jrFalta = {n:parcial, v:acum[k]-despues}; }
         break;
       }
       const listaCuotas = completas.length ? textoCuotas(completas) : "";
@@ -4816,7 +4826,7 @@ function pagoParaRecibo(p, pagoId){
 // Saldo pendiente que tenía el préstamo en el momento de un cobro (vigente, o ARCHIVADO: hecho antes de una
 // modificación no sustancial): se reconstruye el préstamo como era entonces (capital, tasa, método,
 // cuotas y fecha anteriores) con los cobros hasta ese pago. Devuelve null si no se halla el pago.
-function saldoAlMomentoDelPago(p, pg, abonoLigado){
+function saldoAlMomentoDelPago(p, pg, abonoLigado, campo){
   const historial = (p.historialModificaciones || []).slice();
   (p.modificaciones||[]).forEach(mVieja=>{
     if(!historial.some(mNueva=> mNueva.fecha===mVieja.fecha && mNueva.capitalAnterior===mVieja.capitalAnterior)) historial.push(mVieja);
@@ -4833,7 +4843,7 @@ function saldoAlMomentoDelPago(p, pg, abonoLigado){
         ajustesCapital:(p.ajustesCapital||[]).filter(function(a){ return a.pagoId ? idsV.indexOf(a.pagoId)>=0 : (!a.fecha || !pg.fecha || a.fecha<=pg.fecha); }),
         refinanciado:false, liquidadoAnticipado: (ultV >= vig.length-1) ? !!p.liquidadoAnticipado : false
       });
-      return resumen(previoV, pg.fecha || hoyISO()).saldoPendiente;
+      return resumen(previoV, pg.fecha || hoyISO())[campo||"saldoPendiente"];
     }catch(e){ return null; }
   }
   for(let k=0; k<historial.length; k++){
@@ -4851,12 +4861,31 @@ function saldoAlMomentoDelPago(p, pg, abonoLigado){
         ajustesCapital:(m.ajustesPrevios||[]).filter(function(a){ return a.pagoId ? ids.indexOf(a.pagoId)>=0 : (!a.fecha || a.fecha<=pg.fecha); }),
         historialModificaciones:[], modificaciones:[], liquidadoAnticipado:false, refinanciado:false
       });
-      return resumen(previo, pg.fecha || hoyISO()).saldoPendiente;
+      return resumen(previo, pg.fecha || hoyISO())[campo||"saldoPendiente"];
     }catch(e){ return null; }
   }
   return null;
 }
+// Opciones del recibo (Ajustes > General): qué datos se muestran.
+const RECIBO_OPC = [["telefono","Teléfono del negocio",true],["saldo","Saldo pendiente",true],["capital","Capital pendiente",false],["falta","Falta de la cuota (pago parcial)",true],["proximo","Próximo pago",true],["valido","Documento válido sin firma",false],["gracias","Gracias por su pago",false],["marca","Marca PAGADO en la imagen enviada",true]];
+function reciboVe(k){ const c = state.config.recibo || {}; return c[k]!==undefined ? !!c[k] : RECIBO_OPC.find(o=>o[0]===k)[2]; }
+function reciboCambiar(k, v){ state.config.recibo = Object.assign({}, state.config.recibo, {[k]:v}); save({sinPortal:true}); }
+function reciboPie(B, d){
+  const indef = (state.prestamos.find(x=>x.id===(state.reciboSel||{}).prestamoId)||{}).metodo === METODOS[5];
+  const items = [];
+  if(B.falta && reciboVe("falta")) items.push(B.falta);
+  if(!indef && reciboVe("capital") && d.capital!=null) items.push({l:"Capital pendiente", v:money(d.capital)});
+  if(reciboVe("saldo") || (indef && reciboVe("capital"))) items.push(B.saldo);
+  if(B.proximo && reciboVe("proximo")) items.push({l: B.falta ? "Fecha de la cuota" : B.proximo.l, v: B.proximo.v});
+  let h = "";
+  for(let i=0;i<items.length;i+=2){
+    const a = items[i], b = items[i+1], ult = i+2>=items.length ? " rc-ult" : "";
+    h += `<div class="rc-f${b?" rc-par":""}${ult}">` + (b ? `<div><small>${a.l}</small><b>${a.v}</b></div><div><small>${b.l}</small><b>${b.v}</b></div>` : `<small>${a.l}</small><b>${a.v}</b>`) + `</div>`;
+  }
+  return h;
+}
 function datosRecibo(p, cli, pg0, idx){
+  window._jrFalta = null;
   const resuelto = resolverPagoRecibo(p, pg0);
   const pg = resuelto.pg;
   const abonoLigado = resuelto.abonoLigado;
@@ -4896,20 +4925,32 @@ function datosRecibo(p, cli, pg0, idx){
     const esUltimo = ult && ult.id && (ult.id === pg.id || (abonoLigado && ult.id === abonoLigado.id));
     if(esUltimo && r.estado === "Activo" && r.proximaFecha) proximo = fmtDate(r.proximaFecha);
   }catch(e){ proximo = null; }
-  return { pg, abonoLigado, numRecibo, totalPago, lineas, saldo: saldoEntonces!==null ? saldoEntonces : r.saldoPendiente, saldoDelMomento: saldoEntonces!==null, proximo };
+  const capEnt = saldoAlMomentoDelPago(p, pg, abonoLigado, "capitalPendiente");
+  return { capital: capEnt!=null ? capEnt : r.capitalPendiente, falta: window._jrFalta, pg, abonoLigado, numRecibo, totalPago, lineas, saldo: saldoEntonces!==null ? saldoEntonces : r.saldoPendiente, saldoDelMomento: saldoEntonces!==null, proximo };
 }
 // Reparte las líneas del recibo en: datos en columna (etiqueta arriba, valor abajo), el detalle
 // del pago (Cuota, interés, capital, abono... una fila "a la par") y el saldo. Lo usan la pantalla,
 // el PDF y la imagen para que los tres salgan con el mismo orden.
 // "Pago de cuota 6" -> "Cuota 6 de 10" cuando el préstamo tiene un número fijo de cuotas.
 function cuotaDeTotal(d, concepto){
+  // El abono a capital y la mora ya salen en el cuadro: arriba queda solo la cuota.
+  if(/^(Pago de cuota|Cuota) \d/.test(concepto)) concepto = concepto.replace(/ *[\/+] *abono a capital/i, "").replace(/ *[\/+] *mora por atraso/i, "");
   const m = /^(?:Pago de cuota|Cuota) (\d+)(?! de )(.*)$/.exec(concepto);
   const sel = state.reciboSel || {};
   const p = state.prestamos.find(x=>x.id===sel.prestamoId);
   if(!m || !p || p.metodo === METODOS[5]) return concepto;
   if(!(p.pagos||[]).some(x=>x.id===d.pg.id)) return concepto;
   const total = (resumen(p).tabla||[]).length;
-  return total ? "Cuota " + m[1] + " de " + total + m[2] : concepto;
+  return total ? "Pago cuota " + m[1] + "/" + total + m[2] : concepto;
+}
+function conceptoCorto(d, c){
+  const p = state.prestamos.find(x=>x.id===(state.reciboSel||{}).prestamoId);
+  const vig = p && p.metodo !== METODOS[5] && (p.pagos||[]).some(x=>x.id===d.pg.id);
+  const total = vig ? (resumen(p).tabla||[]).length : 0;
+  return cuotaDeTotal(d, c)
+    .replace(/^Abono parcial a cuota (\d+)/, (t,n)=>"Parcial cuota " + n + (total ? "/" + total : ""))
+    .replace(/abono parcial a cuota/, "parcial cuota")
+    .replace(/^(Pago de cuota|Cuota) (?=\d)/, "Pago cuota ");
 }
 function bloquesRecibo(d){
   const ls = d.lineas;
@@ -4926,7 +4967,7 @@ function bloquesRecibo(d){
   const iP = campos.findIndex(function(c){ return c.l === "Préstamo No."; });
   if(iC >= 0 && iP >= 0){
     campos[iP].l2 = "Concepto";
-    campos[iP].v2 = cuotaDeTotal(d, ls[iC].v);
+    campos[iP].v2 = conceptoCorto(d, ls[iC].v);
   }
   // Debajo del concepto solo van los montos que aplican, planos y en este orden:
   // Capital, Interés, Abono a capital, Mora (los demás renglones se ocultan).
@@ -4939,7 +4980,7 @@ function bloquesRecibo(d){
   });
   const saldo = { l: d.saldoDelMomento ? "Saldo pendiente" : "Saldo actual", v: money(d.saldo) };
   const proximo = d.proximo ? { l:"Próximo pago", v: d.proximo } : null;
-  return { campos: campos, detalle: detalle, monto: money(d.totalPago), saldo: saldo, proximo: proximo };
+  return { falta: d.falta ? { l:"Falta cuota " + d.falta.n, v: money(d.falta.v) } : null, campos: campos, detalle: detalle, monto: money(d.totalPago), saldo: saldo, proximo: proximo };
 }
 function viewRecibo(){
   const sel = state.reciboSel || {};
@@ -4961,13 +5002,14 @@ function viewRecibo(){
   return `
     <div id="recibo-imprimible" data-marca="PAGADO">
       <p class="rc-neg">${nombreNegocio()}</p>
+      ${reciboVe("telefono") && escTelNegocio() ? `<p class="rc-tel">Tel. ${escTelNegocio()}</p>` : ""}
       <p class="rc-tit">RECIBO DE PAGO</p>
       ${camposHtml}
       ${detalleHtml}
-      ${B.proximo ? `<div class="rc-f rc-par rc-ult"><div><small>${B.saldo.l}</small><b>${B.saldo.v}</b></div><div><small>${B.proximo.l}</small><b>${B.proximo.v}</b></div></div>` : `<div class="rc-f rc-ult"><small>${B.saldo.l}</small><b>${B.saldo.v}</b></div>`}
+      ${reciboPie(B, d)}
       <div class="rc-firma">Firma de quien recibe</div>
-      <p class="rc-valido">Documento válido sin firma</p>
-      <p class="hint" style="margin-top:6px;text-align:center;">Gracias por su pago.</p>
+      ${reciboVe("valido") ? `<p class="rc-valido">Documento válido sin firma</p>` : ""}
+      ${reciboVe("gracias") ? `<p class="hint" style="margin-top:6px;text-align:center;">Gracias por su pago.</p>` : ""}
     </div>
     <div class="flexrow" style="margin-top:16px;">
       <button class="btn btn-outline" onclick="state.vista='lista'; render();">Volver</button>
@@ -4981,7 +5023,7 @@ function viewRecibo(){
 function viewTabbar(){
   const items = [["inicio","Inicio","home"],["clientes","Clientes","users"],["prestamos","Préstamos","landmark"],["pagos","Pagos","wallet"]];
   return `<div class="tabbar">${items.map(([id,label,icon])=>`
-    <button class="tab-btn ${state.tab===id?"active":""}" onclick="cerrarDesplegables(); state._origenInicio=false; state._detalleDesde=null; state.tab='${id}'; state.vista='lista'; render()">
+    <button class="tab-btn ${state.tab===id?"active":""}" onclick="cerrarDesplegables(); state._origenInicio=false; state._detalleDesde=null; state.tab='${id}'; state.vista='lista'; state.q=''; state.qPrestamos=''; state.qPagos=''; render(); window.scrollTo(0,0)">
       ${ICONS[icon]}<span>${label}</span>
     </button>`).join("")}</div>`;
 }
@@ -5484,6 +5526,15 @@ new MutationObserver(function(){ setTimeout(function(){ window.dispatchEvent(new
   #recibo-imprimible .rc-det2{width:max-content;min-width:190px;max-width:100%;margin:6px auto 0;border-bottom:none;}
   #recibo-imprimible .rc-raya{border-bottom:1px solid #E8D3AC;margin-bottom:5px;height:0;}
   #recibo-imprimible .rc-det2 .rc-l{margin:3px 0;gap:24px;}
+  #recibo-imprimible .rc-caja b{color:var(--navy);}
+  #recibo-imprimible .rc-f small,#recibo-imprimible .rc-caja small,#recibo-imprimible .rc-l small{color:#5f5c56;}
+  #recibo-imprimible .rc-tel{margin:0 0 4px;text-align:center;font-size:12px;color:#5f5c56;}
+  html[data-theme="dark"] #recibo-imprimible .rc-caja b{color:#F3F0E8;}
+  html[data-theme="dark"] #recibo-imprimible .rc-f small,html[data-theme="dark"] #recibo-imprimible .rc-caja small,html[data-theme="dark"] #recibo-imprimible .rc-l small,html[data-theme="dark"] #recibo-imprimible .rc-tel{color:#9aa1ae;}
+</style>
+<style>
+  /* Números del recibo iguales en pantalla y en la imagen (sin espacios de más) */
+  #recibo-imprimible, #recibo-imprimible *{font-variant-numeric:normal !important;}
 </style>
 </body>
 </html>
