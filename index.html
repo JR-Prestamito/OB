@@ -2619,7 +2619,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-historial" data-titulo="Historial de cambios">
     ${jrHistorialGlobalHtml()}
   </div>
-  <p id="aj-version">JR Préstamos · versión 1.40.1</p>`;
+  <p id="aj-version">JR Préstamos · versión 1.40.3</p>`;
 }
 
 function viewClientes(){
@@ -3589,14 +3589,13 @@ function viewDetallePrestamo(){
     ${r.estado==="Activo" ? `
     <details class="row-card op-sec" ${state._opAbierta==="pago"?"open":""} ontoggle="opToggle(this,'pago')"><summary><b>Registrar pago</b></summary><div class="cuerpo">
       ${r.abonadoEnCuotaActual>0 ? `<p class="hint" style="color:#1b2a4a;margin:0 0 10px;">Ya abonaste ${money(r.abonadoEnCuotaActual)} a esta cuota. Falta ${money(r.faltaEnCuotaActual)}.</p>` : ""}
-      ${moraCalc>0 ? `<p class="hint" style="color:#A32D2D;margin:0 0 6px;">${nVenc>1 ? `Tienes ${nVenc} cuotas vencidas. Mora total calculada: ${money(moraCalc)}` : `Este pago tiene ${pendiente.diasAtr} día(s) de atraso. Mora calculada: ${money(moraCalc)}`}</p>
-      <label style="display:flex;align-items:center;gap:6px;margin-bottom:12px;"><input type="checkbox" id="incluirMora" checked style="width:auto;" onchange="document.getElementById('montoPago').value = this.checked ? '${round2(sugerido+moraCalc).toFixed(2)}' : '${sugerido.toFixed(2)}';"><span style="margin:0;font-size:13px;color:#8a8680;">Cobrar la mora junto con este pago</span></label>` : ""}
+      <div id="pagoMora">${pagoMoraHtml(pendiente, true)}</div>
       <div class="flexrow">
         <input type="text" inputmode="decimal" id="montoPago" value="${moraCalc>0 ? round2(sugerido+moraCalc).toFixed(2) : ""}" placeholder="${sugerido.toFixed(2)}">
         <button class="btn btn-gold" style="width:auto;padding:0 18px;" onclick="registrarPago('${p.id}')">Pagar</button>
       </div>
-      <label style="display:block;margin:10px 0 0;"><span style="font-size:12.5px;color:#8a8680;">Fecha del pago</span><input type="date" id="fechaPago" value="${hoyISO()}" max="${hoyISO()}"></label>
-      <p class="hint">${nVenc>1 ? `El monto sugerido ya incluye las ${nVenc} cuotas vencidas${moraCalc>0?" y la mora":""}.` : (moraCalc>0 ? "El monto ya incluye la mora; desmarca la casilla para dejar solo la cuota." : "Déjalo vacío para pagar lo sugerido.")} Un monto menor queda como abono parcial a la cuota. Si pagas de más (después de completarla), el excedente se registra como <b>abono a capital</b> — se puede hacer cualquier día.</p>
+      <label style="display:block;margin:10px 0 0;"><span style="font-size:12.5px;color:#8a8680;">Fecha del pago</span><input type="date" id="fechaPago" onchange="pagoCambiarFecha('${p.id}')" value="${hoyISO()}" max="${hoyISO()}"></label>
+      <p class="hint" id="pagoNota">${pagoNotaHtml(pendiente)}</p>
     </div></details>
     <details class="row-card op-sec" ${state._opAbierta==="abono"?"open":""} ontoggle="opToggle(this,'abono')"><summary><b>Solo abono a capital</b></summary><div class="cuerpo">
       <p class="hint" style="margin:0 0 10px;">Baja el capital sin pagar la cuota. El interés se calcula según Ajustes (desde la cuota siguiente o por días). Solo para préstamos al día; con cuotas vencidas usa Registrar pago.</p>
@@ -4261,10 +4260,40 @@ function interesPorDias(p, r, fechaRef){
   const yaPagado = round2(Math.min(bruto, interesYaPagadoEnCurso(r)));
   return { dias, fechaBase, capitalPendiente, tramos, hayAbonos: abonos.length>0, anexado: round2(anexado), yaPagado, interes: round2(bruto - yaPagado) };
 }
+// Formulario "Registrar pago": la mora y el monto sugerido se calculan a la FECHA DEL PAGO elegida.
+function pagoMoraHtml(pend, marcada){
+  const mora = pend.mora, sug = pend.monto;
+  if(!(mora>0)) return "";
+  return `<p class="hint" style="color:#A32D2D;margin:0 0 6px;">${pend.nVenc>1 ? `Tienes ${pend.nVenc} cuotas vencidas. Mora total calculada: ${money(mora)}` : `Este pago tiene ${pend.diasAtr} día(s) de atraso. Mora calculada: ${money(mora)}`}</p>
+      <label style="display:flex;align-items:center;gap:6px;margin-bottom:12px;"><input type="checkbox" id="incluirMora" ${marcada?"checked":""} style="width:auto;" onchange="pagoPonerMonto(this.checked ? '${round2(sug+mora).toFixed(2)}' : '${sug.toFixed(2)}')"><span style="margin:0;font-size:13px;color:#8a8680;">Cobrar la mora junto con este pago</span></label>`;
+}
+function pagoNotaHtml(pend){
+  const ini = pend.nVenc>1 ? `El monto sugerido ya incluye las ${pend.nVenc} cuotas vencidas${pend.mora>0?" y la mora":""}.` : (pend.mora>0 ? "El monto ya incluye la mora; desmarca la casilla para dejar solo la cuota." : "Déjalo vacío para pagar lo sugerido.");
+  return ini + " Un monto menor queda como abono parcial a la cuota. Si pagas de más (después de completarla), el excedente se registra como <b>abono a capital</b> — se puede hacer cualquier día.";
+}
+function pagoPonerMonto(v){
+  const m = document.getElementById("montoPago");
+  if(m){ m.value = v; m.dataset.auto = v; }
+}
+function pagoCambiarFecha(id){
+  const p = state.prestamos.find(x=>x.id===id), f = document.getElementById("fechaPago"), m = document.getElementById("montoPago");
+  if(!p || !f || !m) return;
+  const pend = calcularPendiente(p, resumen(p), f.value || hoyISO());
+  const chk = document.getElementById("incluirMora");
+  const marcada = chk ? chk.checked : true;
+  // Si el monto lo escribió el usuario, se respeta; si era el sugerido, se actualiza.
+  const auto = m.value === "" || m.value === (m.dataset.auto !== undefined ? m.dataset.auto : m.defaultValue);
+  document.getElementById("pagoMora").innerHTML = pagoMoraHtml(pend, marcada);
+  document.getElementById("pagoNota").innerHTML = pagoNotaHtml(pend);
+  m.placeholder = pend.monto.toFixed(2);
+  if(auto) pagoPonerMonto(pend.mora>0 ? round2(pend.monto + (marcada ? pend.mora : 0)).toFixed(2) : "");
+}
 function registrarPago(id){
   const p = state.prestamos.find(x=>x.id===id);
   const r = resumen(p);
-  const pendiente = calcularPendiente(p, r);
+  const fEl = document.getElementById("fechaPago");
+  const fechaPago = (fEl && fEl.value) ? fEl.value : hoyISO();
+  const pendiente = calcularPendiente(p, r, fechaPago);   // mora y cuotas vencidas al día en que pagó
   let mora = pendiente.mora;
   if(mora>0){
     const chk = document.getElementById("incluirMora");
@@ -4286,8 +4315,6 @@ function registrarPago(id){
   const montoCuota = excedente > 0.01 ? sugerido : montoSinMora;
 
   const cli = state.clientes.find(c=>c.id===p.clienteId);
-  const fEl = document.getElementById("fechaPago");
-  const fechaPago = (fEl && fEl.value) ? fEl.value : hoyISO();
   const total = montoIngresado;
   if(excedente > 0.01){
     // El abono a capital no puede cubrir (ni pasar) todo lo que queda después de la(s) cuota(s) de este pago.
@@ -4611,10 +4638,10 @@ function viewPagos(){
     const nombre = cli?cli.nombre:"—";
     const r = resumen(p);
 
-    const vigentes = (p.pagos||[]).slice().sort((a,b)=> new Date(b.fecha)-new Date(a.fecha));
+    const vigentes = (p.pagos||[]).slice().reverse().sort((a,b)=> new Date(b.fecha)-new Date(a.fecha));
     const totalVigente = vigentes.reduce((s,pg)=>s+(Number(pg.monto)||0)+(Number(pg.mora)||0),0);
 
-    const archivados = pagosArchivados(p).slice().sort((a,b)=> new Date(b.fecha)-new Date(a.fecha));
+    const archivados = pagosArchivados(p).slice().reverse().sort((a,b)=> new Date(b.fecha)-new Date(a.fecha));
     const totalArchivado = archivados.reduce((s,pg)=>s+(Number(pg.monto)||0)+(Number(pg.mora)||0),0);
 
     const totalGeneral = totalVigente + totalArchivado;
